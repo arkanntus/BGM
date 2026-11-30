@@ -1,0 +1,28 @@
+import { expect, test } from 'vitest';
+import { diasEntre, faixa, gastos, lerValor, rodizio, somarDias, status, type Cuidado, type Jogo } from './regras';
+
+const c = (jogo: string, data: string, abertura = true): Cuidado => ({ jogo, data, abertura, silica: false, limpeza: !abertura, obs: '' });
+
+test('regras do rodízio', () => {
+  expect(diasEntre('2026-09-18', '2026-11-30')).toBe(73);
+  expect(somarDias('2026-09-18', 90)).toBe('2026-12-17');
+  expect([59, 60, 89, 90].map((d) => status(d, 90))).toEqual(['emdia', 'breve', 'breve', 'vencido']);
+  expect([29, 30, 60, 90, 400].map((d) => faixa(d, 90))).toEqual([0, 1, 2, 3, 3]);
+
+  const jogos: Jogo[] = [
+    { nome: 'Jogo A', acompanha: true, compraData: '2024-01-01' },
+    { nome: 'Jogo B', acompanha: true, compraData: '2026-11-20' },
+    { nome: 'Vendido', acompanha: true, vendaData: '2026-03-01' },
+    { nome: 'Fora', acompanha: false },
+  ];
+  // limpeza não conta como abertura; sem abertura usa a compra
+  const r = rodizio(jogos, [c('Jogo A', '2026-09-18'), c('Jogo B', '2026-11-29', false)], 90, '2026-11-30');
+  expect(r.map((i) => [i.jogo.nome, i.dias, i.vence])).toEqual([['Jogo A', 73, '2026-12-17'], ['Jogo B', 10, '2027-02-18']]);
+});
+
+test('gastos e valores', () => {
+  const g = gastos([{ nome: 'A', acompanha: true, compraData: '2024-03-10', compraValor: 100, vendaData: '2025-03-01', vendaValor: 80 }], [2024, 2025]);
+  expect(g[2024].compras[2]).toBe(100);
+  expect(g[2025].vendas[2]).toBe(80);
+  expect([lerValor('1.234,56'), lerValor('98.81'), lerValor(''), lerValor('x')]).toEqual([1234.56, 98.81, undefined, undefined]);
+});
