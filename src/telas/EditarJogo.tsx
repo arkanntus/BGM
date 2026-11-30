@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import { salvarJogo, useDados } from '../dados';
 import { lerValor, reais } from '../regras';
-import { Interruptor, Tela, ir, voltar } from '../ui';
+import { Interruptor, Tela, trocar, voltar } from '../ui';
 
 const txt = (n?: number) => (n ? reais(n) : '');
 
@@ -33,7 +33,7 @@ export default function EditarJogo({ nome }: { nome?: string }) {
       vendaData: f.vendeu ? f.vendaData : undefined,
       vendaValor: f.vendeu ? lerValor(f.vendaValor) : undefined,
     }, atual?.nome);
-    ir('jogo', n);
+    trocar('jogo', n);
   };
 
   return (

@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { diasEntre, faixa, gastos, lerValor, rodizio, somarDias, status, type Cuidado, type Jogo } from './regras';
+import { cicloRecente, unir, diasEntre, faixa, gastos, lerValor, rodizio, somarDias, status, type Cuidado, type Jogo } from './regras';
 
 const c = (jogo: string, data: string, abertura = true): Cuidado => ({ jogo, data, abertura, silica: false, limpeza: !abertura, obs: '' });
 
@@ -25,4 +25,13 @@ test('gastos e valores', () => {
   expect(g[2024].compras[2]).toBe(100);
   expect(g[2025].vendas[2]).toBe(80);
   expect([lerValor('1.234,56'), lerValor('98.81'), lerValor(''), lerValor('x')]).toEqual([1234.56, 98.81, undefined, undefined]);
+});
+
+test('ciclo de cuidado vira uma sessão só', () => {
+  const limpeza: Cuidado = { jogo: 'A', data: '2026-08-20', abertura: false, silica: false, limpeza: true, obs: 'Sanol', linha: 5 };
+  const abertura: Cuidado = { jogo: 'A', data: '2026-08-21', abertura: true, silica: true, limpeza: false, obs: '' };
+  expect(cicloRecente([limpeza], 'A', '2026-08-21')).toBe(limpeza);
+  expect(cicloRecente([limpeza], 'A', '2026-08-25')).toBeUndefined(); // passou da janela de 3 dias
+  expect(cicloRecente([limpeza], 'B', '2026-08-21')).toBeUndefined();
+  expect(unir(limpeza, abertura)).toEqual({ jogo: 'A', data: '2026-08-21', abertura: true, silica: true, limpeza: true, obs: 'Sanol', linha: 5 });
 });

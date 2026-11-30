@@ -15,11 +15,15 @@ import Conectar from './telas/Conectar';
 
 function App() {
   const [tela, arg] = useRota();
-  const { carregando, erro } = useDados();
+  const { carregando, erro, cuidados } = useDados();
   const conteudo = (() => {
     switch (tela) {
       case 'sessao': return <JogoDaVez />;
       case 'registrar': return <Registrar inicial={arg} />;
+      case 'cuidado': {
+        const c = cuidados.find((x) => String(x.linha) === arg);
+        return c ? <Registrar key={arg} editar={c} /> : <Jogo />;
+      }
       case 'lote': return <RegistrarLote />;
       case 'jogo': return <Jogo nome={arg} />;
       case 'editar': return <EditarJogo nome={arg} />;
@@ -32,7 +36,7 @@ function App() {
   })();
   return (
     <>
-      {erro && <div role="alert" className="aviso">{erro} <button className="btn-disc" onClick={carregar}>Tentar de novo</button></div>}
+      {erro && <div role="alert" className="aviso">{erro} <button className="btn-disc" onClick={() => carregar()}>Tentar de novo</button></div>}
       {carregando ? <p className="sub" style={{ padding: 32, textAlign: 'center' }}>Lendo a planilha…</p> : conteudo}
     </>
   );

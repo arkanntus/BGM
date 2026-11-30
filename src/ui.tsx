@@ -15,6 +15,17 @@ export function useRota() {
 }
 export const link = (...partes: string[]) => '#/' + partes.map(encodeURIComponent).join('/');
 export const ir = (...partes: string[]) => { location.hash = link(...partes); };
+// Página anterior, para saber se depois de salvar basta voltar
+let anterior = '';
+let atual = location.hash || '#/';
+addEventListener('hashchange', () => { anterior = atual; atual = location.hash || '#/'; });
+const mesmo = (a: string, b: string) => decodeURIComponent(a) === decodeURIComponent(b);
+/** Sai de um formulário sem deixá-lo no histórico: volta se o destino é a página anterior, senão substitui a atual. */
+export function trocar(...partes: string[]) {
+  const destino = link(...partes);
+  if (anterior && mesmo(destino, anterior)) history.back();
+  else location.replace(destino);
+}
 export const voltar = (...padrao: string[]) => (history.length > 1 ? history.back() : ir(...padrao));
 
 // Ícones (traço, herdam a cor do texto)
@@ -89,6 +100,9 @@ export function Tela({ titulo, fechar, rodape, onVoltar, children }: {
           <Icone n={fechar ? 'fechar' : 'voltar'} t={22} w={2.2} />
         </button>
         {titulo ? <h1>{titulo}</h1> : <span style={{ flex: 1 }} />}
+        <a className="marca" href={link()} aria-label="Início">
+          <span className="marca-icone" style={{ color: '#FFFFFF' }}><Icone n="rodizio" /></span>
+        </a>
       </header>
       <main className="estreito">{children}</main>
       {rodape && <div className="rodape-fixo"><div>{rodape}</div></div>}

@@ -32,7 +32,7 @@ function doPost(e) {
     const trava = LockService.getScriptLock();
     trava.waitLock(15000);
     try {
-      if (corpo.acao === 'cuidados') adicionarCuidados(corpo.cuidados);
+      if (corpo.acao === 'cuidados') salvarCuidados(corpo.novos || [], corpo.edicoes || [], corpo.exclusoes || []);
       else if (corpo.acao === 'jogo') salvarJogo(corpo.jogo, corpo.original);
       else if (corpo.acao === 'intervalo') aba(ABA_CONFIG).getRange('B1').setValue(Number(corpo.intervalo));
       else throw new Error('Ação desconhecida: ' + corpo.acao);
@@ -72,8 +72,9 @@ function lerCuidados() {
   const s = aba(ABA_CUIDADOS);
   if (s.getLastRow() < 2) return [];
   return s.getRange(2, 1, s.getLastRow() - 1, 6).getValues()
-    .filter((r) => r[0] && iso(r[1]))
-    .map((r) => ({ jogo: String(r[0]).trim(), data: iso(r[1]), abertura: r[2] === true, silica: r[3] === true, limpeza: r[4] === true, obs: String(r[5] || '') }));
+    .map((r, i) => ({ r, linha: i + 2 }))
+    .filter(({ r }) => r[0] && iso(r[1]))
+    .map(({ r, linha }) => ({ jogo: String(r[0]).trim(), data: iso(r[1]), abertura: r[2] === true, silica: r[3] === true, limpeza: r[4] === true, obs: String(r[5] || ''), linha }));
 }
 
 function lerIntervalo() {
@@ -84,14 +85,30 @@ function lerIntervalo() {
 
 // ---------- Gravação ----------
 
-function adicionarCuidados(lista) {
+/**
+ * Novos registros vão para o fim da aba Cuidados; edições e exclusões usam o número da linha
+ * lido pelo app, conferindo antes se a linha ainda é o mesmo registro (alguém pode ter mexido na planilha).
+ */
+function salvarCuidados(novos, edicoes, exclusoes) {
   const nomes = new Set(lerJogos().map((j) => j.nome));
-  const linhas = lista.map((c) => {
+  const valores = (c) => {
     if (!nomes.has(c.jogo)) throw new Error('Jogo não encontrado: ' + c.jogo);
     return [c.jogo, data(c.data), !!c.abertura, !!c.silica, !!c.limpeza, c.obs || ''];
-  });
-  if (!linhas.length) return;
+  };
   const s = aba(ABA_CUIDADOS);
+  const atuais = lerCuidados();
+  const achar = (o) => {
+    const mesmo = (c) => c.jogo === o.jogo && c.data === o.data && c.obs === o.obs;
+    const r = atuais.find((c) => c.linha === o.linha && mesmo(c)) || atuais.find(mesmo);
+    if (!r) throw new Error('O registro de ' + o.jogo + ' em ' + o.data + ' mudou na planilha. Recarregue o app.');
+    return r.linha;
+  };
+  const linhasEdicao = edicoes.map((e) => achar(e.original));
+  const linhasExclusao = exclusoes.map(achar).sort((a, b) => b - a); // de baixo para cima: apagar não desloca as outras
+  edicoes.forEach((e, i) => s.getRange(linhasEdicao[i], 1, 1, 6).setValues([valores(e.cuidado)]));
+  linhasExclusao.forEach((l) => s.deleteRow(l));
+  if (!novos.length) return;
+  const linhas = novos.map(valores);
   const inicio = s.getLastRow() + 1;
   s.getRange(inicio, 1, linhas.length, 6).setValues(linhas);
   s.getRange(inicio, 2, linhas.length, 1).setNumberFormat('dd/mm/yyyy');

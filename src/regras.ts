@@ -13,8 +13,21 @@ export type Acao = 'abertura' | 'silica' | 'limpeza';
 export const ACOES: Acao[] = ['abertura', 'silica', 'limpeza'];
 export const NOME_ACAO: Record<Acao, string> = { abertura: 'Abertura', silica: 'Troca de sílica', limpeza: 'Limpeza' };
 
-/** Uma sessão de cuidado: uma linha da aba Cuidados. */
-export type Cuidado = { jogo: string; data: string } & Record<Acao, boolean> & { obs: string };
+/** Uma sessão de cuidado: uma linha da aba Cuidados (linha = número da linha na planilha). */
+export type Cuidado = { jogo: string; data: string } & Record<Acao, boolean> & { obs: string; linha?: number };
+
+/**
+ * Um ciclo de cuidado pode levar alguns dias (limpeza num dia, abertura e sílica no seguinte).
+ * Registros do mesmo jogo com até JANELA_CICLO dias de diferença viram uma sessão só, na data mais recente.
+ */
+export const JANELA_CICLO = 3;
+export function cicloRecente(cuidados: Cuidado[], jogo: string, data: string): Cuidado | undefined {
+  return cuidados.find((c) => c.jogo === jogo && c.linha !== undefined && Math.abs(diasEntre(c.data, data)) <= JANELA_CICLO);
+}
+export function unir(a: Cuidado, b: Cuidado): Cuidado {
+  const obs = [...new Set([a.obs, b.obs].map((o) => o.trim()).filter(Boolean))].join('; ');
+  return { ...a, data: a.data > b.data ? a.data : b.data, abertura: a.abertura || b.abertura, silica: a.silica || b.silica, limpeza: a.limpeza || b.limpeza, obs };
+}
 
 export type Status = 'emdia' | 'breve' | 'vencido';
 export const NOME_STATUS: Record<Status, string> = { emdia: 'Em dia', breve: 'Em breve', vencido: 'Vencido' };

@@ -1,7 +1,7 @@
 // Conexão com a planilha: endereço do Apps Script e chave, guardados só neste navegador.
 import { useState } from 'react';
 import { conexao, salvarConexao } from '../dados';
-import { Tela, ir, voltar } from '../ui';
+import { Tela, trocar, voltar } from '../ui';
 
 export default function Conectar() {
   const atual = conexao();
@@ -12,8 +12,8 @@ export default function Conectar() {
   return (
     <Tela titulo="Conectar planilha" fechar onVoltar={() => voltar()} rodape={
       <>
-        <button className="btn btn-grande" disabled={!valido} onClick={() => { salvarConexao({ url: url.trim(), chave: chave.trim() }); ir(); }}>Conectar</button>
-        {atual && <button className="btn btn-disc" onClick={() => { salvarConexao(undefined); ir(); }}>Desconectar e usar dados de exemplo</button>}
+        <button className="btn btn-grande" disabled={!valido} onClick={() => { salvarConexao({ url: url.trim(), chave: chave.trim() }); trocar(); }}>Conectar</button>
+        {atual && <button className="btn btn-disc" onClick={() => { salvarConexao(undefined); trocar(); }}>Desconectar e usar dados de exemplo</button>}
       </>
     }>
       <p className="sub">Cole o endereço do app da web do Apps Script (termina em <code>/exec</code>) e a chave definida em CHAVE nas propriedades do script. Os dois ficam guardados só neste navegador.</p>

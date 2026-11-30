@@ -3,7 +3,7 @@ import { useDados } from '../dados';
 import { ACOES, NOME_ACAO, dataBR, diasEntre, hoje, noRodizio, rodizio, reais, vendido } from '../regras';
 import { Barra, ICONE_ACAO, Icone, Selo, Tela, link, voltar, type NomeIcone } from '../ui';
 
-type Evento = { chave: string; titulo: string; data: string; obs?: string; icone: NomeIcone; neutro?: boolean };
+type Evento = { chave: string; titulo: string; data: string; obs?: string; icone: NomeIcone; neutro?: boolean; href?: string };
 
 export default function Jogo({ nome = '' }: { nome?: string }) {
   const { jogos, cuidados, intervalo } = useDados();
@@ -18,10 +18,10 @@ export default function Jogo({ nome = '' }: { nome?: string }) {
     .filter((c) => c.jogo === jogo.nome)
     .map((c, i) => {
       const feitas = ACOES.filter((a) => c[a]);
-      return { chave: `c${i}`, titulo: feitas.map((a) => NOME_ACAO[a]).join(' · ') || 'Anotação', data: c.data, obs: c.obs, icone: ICONE_ACAO[feitas[0] ?? 'abertura'] };
+      return { chave: `c${i}`, titulo: feitas.map((a) => NOME_ACAO[a]).join(' · ') || 'Anotação', data: c.data, obs: c.obs, icone: ICONE_ACAO[feitas[0] ?? 'abertura'], href: c.linha ? link('cuidado', String(c.linha)) : undefined };
     });
-  if (jogo.compraData) eventos.push({ chave: 'compra', titulo: `Compra${jogo.compraValor ? ` · R$ ${reais(jogo.compraValor)}` : ''}`, data: jogo.compraData, icone: 'compra', neutro: true });
-  if (jogo.vendaData) eventos.push({ chave: 'venda', titulo: `Venda${jogo.vendaValor ? ` · R$ ${reais(jogo.vendaValor)}` : ''}`, data: jogo.vendaData, icone: 'compra', neutro: true });
+  if (jogo.compraData) eventos.push({ chave: 'compra', titulo: `Compra${jogo.compraValor ? ` · R$ ${reais(jogo.compraValor)}` : ''}`, data: jogo.compraData, icone: 'compra', neutro: true, href: link('editar', jogo.nome) });
+  if (jogo.vendaData) eventos.push({ chave: 'venda', titulo: `Venda${jogo.vendaValor ? ` · R$ ${reais(jogo.vendaValor)}` : ''}`, data: jogo.vendaData, icone: 'compra', neutro: true, href: link('editar', jogo.nome) });
   eventos.sort((a, b) => b.data.localeCompare(a.data));
 
   return (
@@ -65,7 +65,9 @@ export default function Jogo({ nome = '' }: { nome?: string }) {
                 <span style={{ flex: 1, width: 2, minHeight: 14, background: i < eventos.length - 1 ? 'var(--inativo)' : 'transparent' }} />
               </div>
               <div style={{ flex: 1, minWidth: 0, padding: '4px 0 18px' }}>
-                <div style={{ fontWeight: 600 }}>{e.titulo}</div>
+                {e.href
+                  ? <a href={e.href} className="evento" aria-label={`Editar: ${e.titulo}, ${dataBR(e.data)}`}>{e.titulo}<Icone n="editar" t={16} /></a>
+                  : <div style={{ fontWeight: 600 }}>{e.titulo}</div>}
                 <div className="apoio">{dataBR(e.data)}</div>
                 {e.obs && <p style={{ marginTop: 4, fontSize: 14 }}>{e.obs}</p>}
               </div>

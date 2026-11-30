@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import { registrarCuidados, useDados } from '../dados';
 import { ACOES, hoje, rodizio, type Acao } from '../regras';
-import { Marcavel, Tela, ir, voltar } from '../ui';
+import { Marcavel, Tela, trocar, voltar } from '../ui';
 
 const CURTO: Record<Acao, string> = { abertura: 'Abertura', silica: 'Sílica', limpeza: 'Limpeza' };
 
@@ -18,7 +18,7 @@ export default function RegistrarLote() {
   const pode = n > 0 && ACOES.some((a) => acoes[a]);
   const salvar = () => {
     registrarCuidados([...sel].map((jogo) => ({ jogo, data: h, ...acoes, obs: '' })));
-    ir();
+    trocar();
   };
 
   return (

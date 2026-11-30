@@ -244,3 +244,10 @@ dl.dados dd { margin: 0; text-align: right; }
 }
 .aviso .btn-disc { min-height: 36px; color: inherit; text-decoration: underline; }
 .col:hover{background:#EEF4F2 !important}
+.barra-tela .marca { padding: 6px; }
+.evento {
+  display: inline-flex; align-items: center; gap: 8px; min-height: 32px; font-weight: 600;
+  text-decoration: none; color: var(--tinta);
+}
+.evento svg { color: var(--tinta-2); }
+.evento:hover { text-decoration: underline; }

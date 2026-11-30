@@ -1,7 +1,7 @@
 // Fonte de dados: a planilha via Apps Script (apps-script/Code.gs).
 // Sem planilha conectada, usa dados de exemplo só na memória.
 import { useSyncExternalStore } from 'react';
-import { hoje, somarDias, type Cuidado, type Jogo } from './regras';
+import { cicloRecente, hoje, somarDias, unir, type Cuidado, type Jogo } from './regras';
 
 export type Estado = {
   jogos: Jogo[];
@@ -40,10 +40,10 @@ const definir = (parcial: Partial<Estado>) => {
 export const useDados = () =>
   useSyncExternalStore((f) => (ouvintes.add(f), () => ouvintes.delete(f)), () => estado);
 
-export async function carregar() {
+export async function carregar(silencioso = false) {
   const c = conexao();
   if (!c) return definir({ ...exemplo(), carregando: false, erro: undefined, exemplo: true });
-  definir({ carregando: true, erro: undefined, exemplo: false });
+  if (!silencioso) definir({ carregando: true, erro: undefined, exemplo: false });
   try {
     const r = await fetch(`${c.url}?chave=${encodeURIComponent(c.chave)}`);
     const d = await r.json();
@@ -55,7 +55,8 @@ export async function carregar() {
 }
 
 // Grava na planilha; a tela já mostra a mudança antes da resposta.
-// Se a gravação falhar, recarrega da planilha para não mostrar dado que não foi salvo.
+// Depois relê a planilha em segundo plano (números de linha e o que mais mudou);
+// se a gravação falhar, a releitura desfaz o que não foi salvo.
 async function enviar(corpo: object) {
   const c = conexao();
   if (!c) return;
@@ -64,16 +65,37 @@ async function enviar(corpo: object) {
     const r = await fetch(c.url, { method: 'POST', body: JSON.stringify({ chave: c.chave, ...corpo }) });
     const d = await r.json();
     if (d.erro) throw new Error(d.erro);
+    await carregar(true);
   } catch (e) {
-    await carregar();
+    await carregar(true);
     definir({ erro: `Não salvei na planilha: ${(e as Error).message}` });
   }
 }
 
-export function registrarCuidados(novos: Cuidado[]) {
-  definir({ cuidados: [...estado.cuidados, ...novos] });
-  return enviar({ acao: 'cuidados', cuidados: novos });
+type Edicao = { original: Cuidado; cuidado: Cuidado };
+
+function salvarCuidados(novos: Cuidado[], edicoes: Edicao[], exclusoes: Cuidado[]) {
+  let lista = estado.cuidados.filter((c) => !exclusoes.includes(c));
+  lista = lista.map((c) => edicoes.find((e) => e.original === c)?.cuidado ?? c);
+  let prox = Math.max(1, ...lista.map((c) => c.linha ?? 0)) + 1;
+  definir({ cuidados: [...lista, ...novos.map((c) => ({ ...c, linha: prox++ }))] });
+  return enviar({ acao: 'cuidados', novos, edicoes, exclusoes });
 }
+
+/** Registra cuidados; se o jogo teve um registro nos últimos dias, completa aquele ciclo em vez de criar outro. */
+export function registrarCuidados(novos: Cuidado[]) {
+  const edicoes: Edicao[] = [];
+  const criar: Cuidado[] = [];
+  for (const n of novos) {
+    const recente = cicloRecente(estado.cuidados, n.jogo, n.data);
+    if (recente) edicoes.push({ original: recente, cuidado: unir(recente, n) });
+    else criar.push(n);
+  }
+  return salvarCuidados(criar, edicoes, []);
+}
+
+export const editarCuidado = (original: Cuidado, cuidado: Cuidado) => salvarCuidados([], [{ original, cuidado: { ...cuidado, linha: original.linha } }], []);
+export const excluirCuidado = (original: Cuidado) => salvarCuidados([], [], [original]);
 
 /** Cria (original indefinido) ou altera um jogo; renomear leva junto os cuidados. */
 export function salvarJogo(jogo: Jogo, original?: string) {
@@ -107,5 +129,5 @@ function exemplo(): Pick<Estado, 'jogos' | 'cuidados' | 'intervalo'> {
     sessao('Ticket to Ride', 165, true, false),
     sessao('Ticket to Ride', 72, false, true, 'Limpeza das cartas com pano seco.'),
   ];
-  return { jogos, cuidados, intervalo: 90 };
+  return { jogos, cuidados: cuidados.map((c, i) => ({ ...c, linha: i + 2 })), intervalo: 90 };
 }
