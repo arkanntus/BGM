@@ -18,7 +18,7 @@ export default function Jogo({ nome = '' }: { nome?: string }) {
     .filter((c) => c.jogo === jogo.nome)
     .map((c, i) => {
       const feitas = ACOES.filter((a) => c[a]);
-      return { chave: `c${i}`, titulo: feitas.map((a) => NOME_ACAO[a]).join(' · '), data: c.data, obs: c.obs, icone: ICONE_ACAO[feitas[0] ?? 'abertura'] };
+      return { chave: `c${i}`, titulo: feitas.map((a) => NOME_ACAO[a]).join(' · ') || 'Anotação', data: c.data, obs: c.obs, icone: ICONE_ACAO[feitas[0] ?? 'abertura'] };
     });
   if (jogo.compraData) eventos.push({ chave: 'compra', titulo: `Compra${jogo.compraValor ? ` · R$ ${reais(jogo.compraValor)}` : ''}`, data: jogo.compraData, icone: 'compra', neutro: true });
   if (jogo.vendaData) eventos.push({ chave: 'venda', titulo: `Venda${jogo.vendaValor ? ` · R$ ${reais(jogo.vendaValor)}` : ''}`, data: jogo.vendaData, icone: 'compra', neutro: true });
