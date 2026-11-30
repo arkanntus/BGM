@@ -8,11 +8,17 @@ export type Estado = {
   cuidados: Cuidado[];
   intervalo: number;
   carregando: boolean;
+  /** Mostrando a última leitura guardada enquanto relê a planilha. */
+  atualizando?: boolean;
   erro?: string;
   exemplo: boolean;
 };
 
 const CHAVE_CONEXAO = 'bgm.conexao';
+// Última leitura da planilha. Só serve para abrir rápido: toda gravação vai direto à planilha,
+// e o cache só é trocado por uma leitura nova da planilha, nunca pelas mudanças otimistas da tela.
+const CHAVE_CACHE = 'bgm.cache';
+type Cache = { url: string } & Pick<Estado, 'jogos' | 'cuidados' | 'intervalo'>;
 type Conexao = { url: string; chave: string };
 
 export function conexao(): Conexao | undefined {
@@ -25,7 +31,10 @@ export function conexao(): Conexao | undefined {
 export function salvarConexao(c?: Conexao) {
   try {
     if (c) localStorage.setItem(CHAVE_CONEXAO, JSON.stringify(c));
-    else localStorage.removeItem(CHAVE_CONEXAO);
+    else {
+      localStorage.removeItem(CHAVE_CONEXAO);
+      localStorage.removeItem(CHAVE_CACHE);
+    }
   } catch { /* sem armazenamento: só nesta sessão */ }
   carregar();
 }
@@ -43,14 +52,22 @@ export const useDados = () =>
 export async function carregar(silencioso = false) {
   const c = conexao();
   if (!c) return definir({ ...exemplo(), carregando: false, erro: undefined, exemplo: true });
-  if (!silencioso) definir({ carregando: true, erro: undefined, exemplo: false });
+  if (!silencioso) {
+    let cache: Cache | undefined;
+    try { cache = JSON.parse(localStorage.getItem(CHAVE_CACHE) ?? 'null') ?? undefined; } catch { /* sem cache */ }
+    if (cache?.url === c.url) {
+      definir({ jogos: cache.jogos, cuidados: cache.cuidados, intervalo: cache.intervalo, carregando: false, atualizando: true, erro: undefined, exemplo: false });
+    } else definir({ carregando: true, erro: undefined, exemplo: false });
+  }
   try {
     const r = await fetch(`${c.url}?chave=${encodeURIComponent(c.chave)}`);
     const d = await r.json();
     if (d.erro) throw new Error(d.erro);
-    definir({ jogos: d.jogos, cuidados: d.cuidados, intervalo: d.intervalo, carregando: false });
+    const lido = { jogos: d.jogos, cuidados: d.cuidados, intervalo: d.intervalo };
+    definir({ ...lido, carregando: false, atualizando: false });
+    try { localStorage.setItem(CHAVE_CACHE, JSON.stringify({ url: c.url, ...lido })); } catch { /* sem armazenamento */ }
   } catch (e) {
-    definir({ carregando: false, erro: `Não consegui ler a planilha: ${(e as Error).message}` });
+    definir({ carregando: false, atualizando: false, erro: `Não consegui ler a planilha: ${(e as Error).message}` });
   }
 }
 

@@ -15,7 +15,7 @@ import Conectar from './telas/Conectar';
 
 function App() {
   const [tela, arg] = useRota();
-  const { carregando, erro, cuidados } = useDados();
+  const { carregando, atualizando, erro, cuidados } = useDados();
   const conteudo = (() => {
     switch (tela) {
       case 'sessao': return <JogoDaVez />;
@@ -37,6 +37,7 @@ function App() {
   return (
     <>
       {erro && <div role="alert" className="aviso">{erro} <button className="btn-disc" onClick={() => carregar()}>Tentar de novo</button></div>}
+      {atualizando && <p className="apoio atualizando" role="status">Atualizando com a planilha…</p>}
       {carregando ? <p className="sub" style={{ padding: 32, textAlign: 'center' }}>Lendo a planilha…</p> : conteudo}
     </>
   );

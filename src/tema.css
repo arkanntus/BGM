@@ -251,3 +251,8 @@ dl.dados dd { margin: 0; text-align: right; }
 }
 .evento svg { color: var(--tinta-2); }
 .evento:hover { text-decoration: underline; }
+.atualizando {
+  position: fixed; top: 8px; left: 50%; transform: translateX(-50%); z-index: 20; margin: 0;
+  padding: 4px 12px; border-radius: 999px; background: var(--superficie); border: 1px solid var(--linha);
+  box-shadow: 0 2px 8px rgba(20, 32, 30, 0.12); font-size: 13px; pointer-events: none;
+}
