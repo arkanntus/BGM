@@ -163,7 +163,7 @@ function corrigirFormulasTempo() {
   const fim = s.getMaxRows();
   [['I', 'H'], ['K', 'J'], ['M', 'L']].forEach(([col, ref]) => {
     const f = [];
-    for (let r = 2; r <= fim; r++) f.push(['=IF(' + ref + r + '<>"",MINUS(TODAY(),INT(' + ref + r + ')),"")']);
+    for (let r = 2; r <= fim; r++) f.push(['=IF(' + ref + r + '<>"";MINUS(TODAY();INT(' + ref + r + '));"")']);
     s.getRange(col + '2:' + col + fim).setFormulas(f);
   });
 }
