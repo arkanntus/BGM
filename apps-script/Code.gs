@@ -14,6 +14,8 @@
 const ABA_JOGOS = 'Rotação';
 const ABA_CUIDADOS = 'Cuidados';
 const ABA_CONFIG = 'Config';
+// Suba quando a API mudar; o app compara com VERSAO_SCRIPT (src/dados.ts) e avisa se a implantação ficou velha.
+const VERSAO = 2;
 const C = { jogo: 1, acompanha: 2, compra: 3, valorCompra: 4, tenho: 5, venda: 6, valorVenda: 7, abertura: 8, historico: 14 };
 
 // ---------- API ----------
@@ -21,7 +23,7 @@ const C = { jogo: 1, acompanha: 2, compra: 3, valorCompra: 4, tenho: 5, venda: 6
 function doGet(e) {
   return responder(() => {
     autorizar(e.parameter.chave);
-    return { jogos: lerJogos(), cuidados: lerCuidados(), intervalo: lerIntervalo() };
+    return { versao: VERSAO, jogos: lerJogos(), cuidados: lerCuidados(), intervalo: lerIntervalo() };
   });
 }
 

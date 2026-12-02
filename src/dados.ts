@@ -15,6 +15,10 @@ export type Estado = {
 };
 
 const CHAVE_CONEXAO = 'bgm.conexao';
+/** Versão da API do Apps Script que este app espera (VERSAO em apps-script/Code.gs). */
+const VERSAO_SCRIPT = 2;
+const SCRIPT_VELHO = 'O Apps Script publicado está desatualizado. No editor do script, cole o Code.gs novo e vá em Implantar → Gerenciar implantações → Editar → Versão: Nova versão → Implantar.';
+let scriptVelho = false;
 // Última leitura da planilha. Só serve para abrir rápido: toda gravação vai direto à planilha,
 // e o cache só é trocado por uma leitura nova da planilha, nunca pelas mudanças otimistas da tela.
 const CHAVE_CACHE = 'bgm.cache';
@@ -64,7 +68,8 @@ export async function carregar(silencioso = false) {
     const d = await r.json();
     if (d.erro) throw new Error(d.erro);
     const lido = { jogos: d.jogos, cuidados: d.cuidados, intervalo: d.intervalo };
-    definir({ ...lido, carregando: false, atualizando: false });
+    scriptVelho = d.versao !== VERSAO_SCRIPT;
+    definir({ ...lido, carregando: false, atualizando: false, ...(scriptVelho && { erro: SCRIPT_VELHO }) });
     try { localStorage.setItem(CHAVE_CACHE, JSON.stringify({ url: c.url, ...lido })); } catch { /* sem armazenamento */ }
   } catch (e) {
     definir({ carregando: false, atualizando: false, erro: `Não consegui ler a planilha: ${(e as Error).message}` });
@@ -85,7 +90,7 @@ async function enviar(corpo: object) {
     await carregar(true);
   } catch (e) {
     await carregar(true);
-    definir({ erro: `Não salvei na planilha: ${(e as Error).message}` });
+    definir({ erro: `Não salvei na planilha: ${scriptVelho ? SCRIPT_VELHO : (e as Error).message}` });
   }
 }
 
