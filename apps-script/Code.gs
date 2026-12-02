@@ -160,9 +160,11 @@ function salvarJogo(j, original) {
  */
 function corrigirFormulasTempo() {
   const s = aba(ABA_JOGOS);
-  ['I', 'K', 'M'].forEach((col) => {
-    s.getRange(col + '2:' + col + s.getMaxRows())
-      .setFormulaR1C1('=IF(RC[-1]<>"",MINUS(TODAY(),INT(RC[-1])),"")');
+  const fim = s.getMaxRows();
+  [['I', 'H'], ['K', 'J'], ['M', 'L']].forEach(([col, ref]) => {
+    const f = [];
+    for (let r = 2; r <= fim; r++) f.push(['=IF(' + ref + r + '<>"",MINUS(TODAY(),INT(' + ref + r + ')),"")']);
+    s.getRange(col + '2:' + col + fim).setFormulas(f);
   });
 }
 
