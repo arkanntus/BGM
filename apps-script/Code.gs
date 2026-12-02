@@ -153,6 +153,19 @@ function salvarJogo(j, original) {
   }
 }
 
+/**
+ * Rodar uma vez no editor do Apps Script. As datas gravadas pelo app levam hora (meio-dia), então
+ * TODAY()-data dava -0,5 no próprio dia. INT() descarta a hora: hoje = 0.
+ * Colunas Tempo (I, K, M) = dias desde a data à esquerda (H, J, L), da linha 2 até o fim da aba.
+ */
+function corrigirFormulasTempo() {
+  const s = aba(ABA_JOGOS);
+  ['I', 'K', 'M'].forEach((col) => {
+    s.getRange(col + '2:' + col + s.getMaxRows())
+      .setFormulaR1C1('=IF(RC[-1]<>"",MINUS(TODAY(),INT(RC[-1])),"")');
+  });
+}
+
 // ---------- Utilidades ----------
 
 function aba(nome) {
