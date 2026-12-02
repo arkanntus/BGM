@@ -1,6 +1,7 @@
 // Fonte de dados: a planilha via Apps Script (apps-script/Code.gs).
 // Sem planilha conectada, usa dados de exemplo só na memória.
 import { useSyncExternalStore } from 'react';
+import { anotar } from './diagnostico';
 import { cicloRecente, hoje, somarDias, unir, type Cuidado, type Jogo } from './regras';
 
 export type Estado = {
@@ -11,6 +12,8 @@ export type Estado = {
   /** Mostrando a última leitura guardada enquanto relê a planilha. */
   atualizando?: boolean;
   erro?: string;
+  /** Relatório técnico (stack, contexto, histórico) do último erro, para copiar. */
+  detalhe?: string;
   exemplo: boolean;
 };
 
@@ -64,16 +67,31 @@ export async function carregar(silencioso = false) {
     } else definir({ carregando: true, erro: undefined, exemplo: false });
   }
   try {
-    const r = await fetch(`${c.url}?chave=${encodeURIComponent(c.chave)}`);
-    const d = await r.json();
-    if (d.erro) throw new Error(d.erro);
+    const d = await chamar(`${c.url}?chave=${encodeURIComponent(c.chave)}`);
     const lido = { jogos: d.jogos, cuidados: d.cuidados, intervalo: d.intervalo };
     scriptVelho = d.versao !== VERSAO_SCRIPT;
-    definir({ ...lido, carregando: false, atualizando: false, ...(scriptVelho && { erro: SCRIPT_VELHO }) });
+    definir({ ...lido, carregando: false, atualizando: false, detalhe: undefined, ...(scriptVelho && { erro: SCRIPT_VELHO }) });
     try { localStorage.setItem(CHAVE_CACHE, JSON.stringify({ url: c.url, ...lido })); } catch { /* sem armazenamento */ }
   } catch (e) {
-    definir({ carregando: false, atualizando: false, erro: `Não consegui ler a planilha: ${(e as Error).message}` });
+    const detalhe = anotar('ler', e, { url: c.url, silencioso });
+    definir({ carregando: false, atualizando: false, erro: `Não consegui ler a planilha: ${(e as Error).message}`, detalhe });
   }
+}
+
+/** fetch + JSON; erro do script (com a stack dele) vira Error; falha de rede vira Error com o status. */
+async function chamar(url: string, init?: RequestInit) {
+  let r: Response;
+  try { r = await fetch(url, init); } catch (e) {
+    throw new Error(`${(e as Error).message} (sem resposta do servidor; online=${navigator.onLine})`, { cause: e });
+  }
+  let d;
+  try { d = await r.json(); } catch { throw new Error(`Resposta não é JSON (HTTP ${r.status}, ${r.headers.get('content-type')}). Provável página de erro/login do Google.`); }
+  if (d.erro) {
+    const e = Object.assign(new Error(d.erro), { doScript: true });
+    if (d.stack) e.stack = `[Apps Script] ${d.stack}\n[front] ${e.stack}`;
+    throw e;
+  }
+  return d;
 }
 
 // Grava na planilha; a tela já mostra a mudança antes da resposta.
@@ -82,15 +100,26 @@ export async function carregar(silencioso = false) {
 async function enviar(corpo: object) {
   const c = conexao();
   if (!c) return;
+  // text/plain evita a pré-verificação de CORS, que o Apps Script não responde
+  const postar = () => chamar(c.url, { method: 'POST', body: JSON.stringify({ chave: c.chave, ...corpo }) });
   try {
-    // text/plain evita a pré-verificação de CORS, que o Apps Script não responde
-    const r = await fetch(c.url, { method: 'POST', body: JSON.stringify({ chave: c.chave, ...corpo }) });
-    const d = await r.json();
-    if (d.erro) throw new Error(d.erro);
+    try {
+      await postar();
+    } catch (e) {
+      if ((e as { doScript?: boolean }).doScript) throw e;
+      // Falha de rede/resposta: a aba pode ter ficado parada por horas. Tenta de novo uma vez;
+      // se a primeira já tinha gravado, o jogo "repetido" que o script acusa é o nosso.
+      anotar('enviar.tentativa1', e, corpo);
+      await new Promise((ok) => setTimeout(ok, 1500));
+      try { await postar(); } catch (e2) {
+        if (!(e2 as Error).message.startsWith('Já existe um jogo chamado')) throw e2;
+      }
+    }
     await carregar(true);
   } catch (e) {
     await carregar(true);
-    definir({ erro: `Não salvei na planilha: ${scriptVelho ? SCRIPT_VELHO : (e as Error).message}` });
+    const detalhe = anotar('enviar', e, corpo);
+    definir({ erro: `Não salvei na planilha: ${scriptVelho ? SCRIPT_VELHO : (e as Error).message}`, detalhe });
   }
 }
 

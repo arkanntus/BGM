@@ -1,6 +1,7 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import './tema.css';
+import './diagnostico'; // registra os handlers globais de erro
 import { carregar, useDados } from './dados';
 import { useRota } from './ui';
 import Rodizio from './telas/Rodizio';
@@ -15,7 +16,7 @@ import Ajustes from './telas/Ajustes';
 
 function App() {
   const [tela, arg, ...resto] = useRota();
-  const { carregando, atualizando, erro, cuidados } = useDados();
+  const { carregando, atualizando, erro, detalhe, cuidados } = useDados();
   const conteudo = (() => {
     switch (tela) {
       case 'registrar': return <Registrar inicial={arg} />;
@@ -36,7 +37,17 @@ function App() {
   })();
   return (
     <>
-      {erro && <div role="alert" className="aviso">{erro} <button className="btn-disc" onClick={() => carregar()}>Tentar de novo</button></div>}
+      {erro && (
+        <div role="alert" className="aviso">{erro} <button className="btn-disc" onClick={() => carregar()}>Tentar de novo</button>
+          {detalhe && (
+            <details>
+              <summary>Detalhes técnicos</summary>
+              <button className="btn-disc" onClick={() => navigator.clipboard.writeText(detalhe)}>Copiar</button>
+              <pre style={{ whiteSpace: 'pre-wrap', fontSize: 12, maxHeight: 240, overflow: 'auto' }}>{detalhe}</pre>
+            </details>
+          )}
+        </div>
+      )}
       {atualizando && <p className="apoio atualizando" role="status">Atualizando com a planilha…</p>}
       {carregando ? <p className="sub" style={{ padding: 32, textAlign: 'center' }}>Lendo a planilha…</p> : conteudo}
     </>

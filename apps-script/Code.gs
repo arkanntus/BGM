@@ -47,7 +47,7 @@ function doPost(e) {
 
 function responder(f) {
   let r;
-  try { r = f(); } catch (err) { r = { erro: String(err && err.message || err) }; }
+  try { r = f(); } catch (err) { r = { erro: String(err && err.message || err), stack: String(err && err.stack || '') }; }
   return ContentService.createTextOutput(JSON.stringify(r)).setMimeType(ContentService.MimeType.JSON);
 }
 
