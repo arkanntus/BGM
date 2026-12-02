@@ -1,33 +1,61 @@
 // 3A Colunas por mês + 3B Mapa de calor, na mesma página. No celular abre no mapa.
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useDados } from '../dados';
-import { MESES, MESES_CURTOS, gastos, hoje, reais, ultimosAnos, type Mensal } from '../regras';
-import { Pagina, Segmentado } from '../ui';
+import { MESES, MESES_CURTOS, gastos, hoje, reais, ultimosAnos, type Jogo, type Mensal } from '../regras';
+import { Pagina, Segmentado, link } from '../ui';
 
 const soma = (a: number[]) => a.reduce((s, x) => s + x, 0);
 const maiuscula = (s: string) => s[0].toUpperCase() + s.slice(1);
 
+const PERIODOS = [[5, 'Últimos 5 anos'], [10, 'Últimos 10 anos'], [0, 'Todo o período']] as const;
+
+function useLargo() {
+  const [mq] = useState(() => matchMedia('(min-width: 768px)'));
+  const [largo, setLargo] = useState(mq.matches);
+  useEffect(() => {
+    const f = () => setLargo(mq.matches);
+    mq.addEventListener('change', f);
+    return () => mq.removeEventListener('change', f);
+  }, [mq]);
+  return largo;
+}
+
 export default function Gastos() {
   const { jogos } = useDados();
   const h = hoje();
-  const anos = ultimosAnos(h);
+  const atual = +h.slice(0, 4);
+  const [periodo, setPeriodo] = useState<number>(5);
+  // "Todo o período" começa no ano da compra ou venda mais antiga
+  const primeiro = Math.min(atual, ...jogos.flatMap((j) => [j.compraData, j.vendaData]).filter((d): d is string => !!d).map((d) => +d.slice(0, 4)));
+  const anos = ultimosAnos(h, periodo || atual - primeiro + 1);
   const dados = gastos(jogos, anos);
-  const [vista, setVista] = useState<'colunas' | 'mapa'>(() => (matchMedia('(min-width: 768px)').matches ? 'colunas' : 'mapa'));
-  const [sel, setSel] = useState({ ano: anos[4], mes: +h.slice(5, 7) - 1 });
+  const largo = useLargo();
+  const [vista, setVista] = useState<'colunas' | 'mapa'>('colunas');
+  const [sel, setSel] = useState({ ano: atual, mes: +h.slice(5, 7) - 1 });
+  // ao encurtar o período, o ano escolhido pode sair da lista
+  const selVisivel = anos.includes(sel.ano) ? sel : { ...sel, ano: atual };
+  const props = { dados, anos, sel: selVisivel, setSel };
 
   return (
     <Pagina secao="gastos">
       <div className="pilha" style={{ gap: 20 }}>
         <div>
           <h1>Gastos</h1>
-          <p className="sub">Compras e vendas mês a mês, nos últimos 5 anos.</p>
+          <p className="sub">Compras e vendas mês a mês.</p>
         </div>
-        <div style={{ maxWidth: 280 }}>
-          <Segmentado rotulo="Visualização" valor={vista} onChange={setVista} opcoes={[['colunas', 'Colunas'], ['mapa', 'Mapa']]} />
+        <div className="linha-flex" style={{ gap: 12 }}>
+          <select className="entrada" aria-label="Período" value={periodo} onChange={(e) => setPeriodo(+e.target.value)} style={{ width: 'auto', flex: largo ? 'none' : 1 }}>
+            {PERIODOS.map(([v, nome]) => <option key={v} value={v}>{nome}</option>)}
+          </select>
+          {largo && (
+            <div style={{ width: 280 }}>
+              <Segmentado rotulo="Visualização" valor={vista} onChange={setVista} opcoes={[['colunas', 'Colunas'], ['mapa', 'Mapa']]} />
+            </div>
+          )}
         </div>
-        {vista === 'colunas'
-          ? <Colunas dados={dados} anos={anos} sel={sel} setSel={setSel} />
-          : <Mapa dados={dados} anos={anos} sel={sel} setSel={setSel} />}
+        {!largo ? <Lista {...props} jogos={jogos} />
+          : vista === 'colunas' ? <Colunas {...props} titulo={PERIODOS.find(([v]) => v === periodo)![1]} />
+          : <Mapa {...props} />}
       </div>
     </Pagina>
   );
@@ -35,11 +63,71 @@ export default function Gastos() {
 
 type Props = { dados: Record<number, Mensal>; anos: number[]; sel: { ano: number; mes: number }; setSel: (s: { ano: number; mes: number }) => void };
 
+// Celular: anos em botões no topo e um mês por linha; tocar no mês mostra os jogos comprados e vendidos nele.
+function Lista({ dados, anos, sel, setSel, jogos }: Props & { jogos: Jogo[] }) {
+  const [aberto, setAberto] = useState<number | null>(null);
+  const d = dados[sel.ano];
+  const tc = soma(d.compras), tv = soma(d.vendas);
+  const max = Math.max(1, ...d.compras, ...d.vendas);
+  const doMes = (data: string | undefined, mes: number) => data?.startsWith(`${sel.ano}-${String(mes + 1).padStart(2, '0')}`);
+  const barra = (v: number, cor: string) => v > 0 && <span style={{ display: 'block', height: 8, borderRadius: 4, background: cor, width: `${Math.max(3, (v / max) * 100)}%` }} />;
+  const lin = { display: 'grid', gridTemplateColumns: '36px 1fr auto', alignItems: 'center', gap: 10, width: '100%', padding: '10px 16px', textAlign: 'left', border: 0, background: 'transparent', minHeight: 44, font: 'inherit', color: 'inherit' } as const;
+
+  return (
+    <div className="pilha" style={{ gap: 14 }}>
+      <div role="group" aria-label="Ano" style={{ display: 'flex', gap: 8, overflowX: 'auto', scrollbarWidth: 'none' }}>
+        {[...anos].reverse().map((a) => (
+          <button key={a} className="chip" aria-pressed={a === sel.ano} onClick={() => { setSel({ ...sel, ano: a }); setAberto(null); }}>{a}</button>
+        ))}
+      </div>
+      <div className="linha-flex apoio" role="status" style={{ gap: '4px 14px' }}>
+        <Legenda cor="var(--compras)" nome={`Compras R$ ${reais(tc)}`} />
+        <Legenda cor="var(--vendas)" nome={`Vendas R$ ${reais(tv)}`} />
+        <span>Saldo R$ {reais(tc - tv)}</span>
+      </div>
+      <section className="cartao" style={{ padding: 0, overflow: 'clip' }}>
+        <ul className="lista">
+          {MESES_CURTOS.map((m, i) => {
+            const c = d.compras[i], v = d.vendas[i];
+            return (
+              <li key={m} style={{ borderTop: i ? '1px solid var(--linha-fraca)' : 0 }}>
+                {c === 0 && v === 0
+                  ? <div style={{ ...lin, color: 'var(--tinta-3)' }}><span>{m}</span><span /><span>–</span></div>
+                  : (
+                    <button style={lin} aria-expanded={aberto === i} onClick={() => setAberto(aberto === i ? null : i)}
+                      aria-label={`${MESES[i]}: compras R$ ${reais(c)}, vendas R$ ${reais(v)}`}>
+                      <span style={{ fontWeight: 600 }}>{m}</span>
+                      <span style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>{barra(c, 'var(--compras)')}{barra(v, 'var(--vendas)')}</span>
+                      <span style={{ textAlign: 'right', fontSize: 14 }}>
+                        {c > 0 && <span style={{ display: 'block' }}>{reais(c)}</span>}
+                        {v > 0 && <span style={{ display: 'block', color: 'var(--vendas)' }}>−{reais(v)}</span>}
+                      </span>
+                    </button>
+                  )}
+                {aberto === i && (
+                  <ul className="lista apoio" style={{ padding: '0 16px 12px 62px', display: 'flex', flexDirection: 'column', gap: 4 }}>
+                    {jogos.filter((j) => j.compraValor && doMes(j.compraData, i)).map((j) => (
+                      <li key={'c' + j.nome}><a href={link('jogo', j.nome)}>{j.nome}</a> · comprado R$ {reais(j.compraValor!)}</li>
+                    ))}
+                    {jogos.filter((j) => j.vendaValor && doMes(j.vendaData, i)).map((j) => (
+                      <li key={'v' + j.nome}><a href={link('jogo', j.nome)}>{j.nome}</a> · vendido R$ {reais(j.vendaValor!)}</li>
+                    ))}
+                  </ul>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      </section>
+    </div>
+  );
+}
+
 const Legenda = ({ cor, nome }: { cor: string; nome: string }) => (
   <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}><span style={{ width: 12, height: 12, borderRadius: 3, background: cor }} />{nome}</span>
 );
 
-function Colunas({ dados, anos, sel, setSel }: Props) {
+function Colunas({ dados, anos, sel, setSel, titulo }: Props & { titulo: string }) {
   const [tabela, setTabela] = useState(false);
   const d = dados[sel.ano];
   const tc = soma(d.compras), tv = soma(d.vendas);
@@ -126,7 +214,7 @@ function Colunas({ dados, anos, sel, setSel }: Props) {
 
         <aside>
           <section aria-labelledby="anos" className="cartao" style={{ padding: '20px 20px 14px' }}>
-            <h2 id="anos" style={{ fontSize: 18 }}>Últimos 5 anos</h2>
+            <h2 id="anos" style={{ fontSize: 18 }}>{titulo}</h2>
             <p className="apoio" style={{ margin: '2px 0 12px' }}>Total de compras por ano.</p>
             <ul className="lista pilha" style={{ gap: 4 }}>
               {anos.map((a, i) => {
@@ -136,7 +224,7 @@ function Colunas({ dados, anos, sel, setSel }: Props) {
                     <button aria-pressed={ativo} onClick={() => setSel({ ...sel, ano: a })}
                       style={{ width: '100%', minHeight: 56, padding: '8px 12px', borderRadius: 12, textAlign: 'left', display: 'flex', flexDirection: 'column', gap: 6, justifyContent: 'center', border: `2px solid ${ativo ? 'var(--acento)' : 'transparent'}`, background: ativo ? 'var(--acento-suave)' : 'var(--superficie)' }}>
                       <span style={{ display: 'flex', justifyContent: 'space-between', width: '100%', fontSize: 14 }}>
-                        <span style={{ fontWeight: 600 }}>{i === anos.length - 1 ? `${a} · em andamento` : a}</span>
+                        <span style={{ fontWeight: 600 }}>{a}</span>
                         <span>R$ {reais(totais[i])}</span>
                       </span>
                       <span style={{ display: 'block', width: '100%', height: 8, borderRadius: 4, background: '#DDE5E2' }}>
@@ -164,13 +252,13 @@ function Mapa({ dados, anos, sel, setSel }: Props) {
   const [serie, setSerie] = useState<keyof Mensal>('compras');
   const rampa = RAMPAS[serie];
   const nome = serie === 'compras' ? 'Compras' : 'Vendas';
-  const grade = { display: 'grid', gridTemplateColumns: '44px repeat(5, minmax(0, 1fr))', gap: 2 } as const;
+  const grade = { display: 'grid', gridTemplateColumns: `44px repeat(${anos.length}, minmax(44px, 1fr))`, gap: 2 } as const;
   const v = dados[sel.ano][serie][sel.mes];
 
   return (
     <div className="pilha" style={{ maxWidth: 560 }}>
       <Segmentado rotulo="O que mostrar" valor={serie} onChange={setSerie} opcoes={[['compras', 'Compras'], ['vendas', 'Vendas']]} />
-      <div className="cartao" style={{ padding: '12px 8px 8px' }}>
+      <div className="cartao" style={{ padding: '12px 8px 8px', overflowX: 'auto' }}>
         <div role="table" aria-label={`${nome} por mês e por ano`} style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           <div role="row" style={grade}>
             <span role="columnheader" aria-label="Mês" />
