@@ -60,12 +60,12 @@ p { margin: 0; }
   gap: 12px 24px; padding: 12px 20px; background: var(--superficie); border-bottom: 1px solid var(--linha);
 }
 .marca { display: flex; align-items: center; gap: 10px; text-decoration: none; }
-.marca-icone {
-  width: 32px; height: 32px; border-radius: 9px; background: var(--acento);
-  display: flex; align-items: center; justify-content: center;
-}
+.marca-icone { width: 32px; height: 32px; flex: none; }
 .marca span { font-family: var(--titulo); font-weight: 600; font-size: 18px; }
-.nav-topo, .topo .btn { display: none; }
+.marca .marca-nome { font-weight: 500; color: var(--tinta-2); font-size: inherit; }
+.nav-topo { display: none; }
+.so-largo { display: none !important; }
+.topo-acoes { display: flex; align-items: center; gap: 4px; }
 .nav-topo { flex-wrap: wrap; gap: 4px; }
 .nav-topo a {
   display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border-radius: 10px;
@@ -88,10 +88,11 @@ p { margin: 0; }
   h1 { font-size: 34px; }
   h2 { font-size: 21px; }
   .topo { padding: 14px 32px; }
-  .marca-icone { width: 36px; height: 36px; border-radius: 10px; }
+  .marca-icone { width: 36px; height: 36px; }
   .marca span { font-size: 20px; }
   .nav-topo { display: flex; }
-  .topo .btn { display: inline-flex; }
+  .so-largo { display: inline-flex !important; }
+  .so-celular { display: none !important; }
   .conteudo { padding: 28px 32px 48px; }
   .nav-baixo { display: none; }
 }
@@ -245,14 +246,60 @@ dl.dados dd { margin: 0; text-align: right; }
 .aviso .btn-disc { min-height: 36px; color: inherit; text-decoration: underline; }
 .col:hover{background:#EEF4F2 !important}
 .barra-tela .marca { padding: 6px; }
-.evento {
-  display: inline-flex; align-items: center; gap: 8px; min-height: 32px; font-weight: 600;
-  text-decoration: none; color: var(--tinta);
-}
-.evento svg { color: var(--tinta-2); }
-.evento:hover { text-decoration: underline; }
 .atualizando {
   position: fixed; top: 8px; left: 50%; transform: translateX(-50%); z-index: 20; margin: 0;
   padding: 4px 12px; border-radius: 999px; background: var(--superficie); border: 1px solid var(--linha);
   box-shadow: 0 2px 8px rgba(20, 32, 30, 0.12); font-size: 13px; pointer-events: none;
 }
+
+/* Histórico do jogo: data + as três ações sempre na mesma posição (acesa = feita) */
+.legenda { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 0; }
+.legenda span { display: inline-flex; align-items: center; gap: 4px; }
+.historico > li + li { border-top: 1px solid var(--linha); }
+.hist-linha {
+  display: grid; grid-template-columns: 96px 1fr; align-items: center; gap: 4px 10px;
+  min-height: 44px; padding: 8px 4px; color: inherit; text-decoration: none; border-radius: 8px;
+}
+a.hist-linha:hover { background: var(--acento-suave); }
+.hist-data { font-weight: 600; font-variant-numeric: tabular-nums; }
+.hist-acoes { display: flex; gap: 6px; }
+.hist-acao {
+  width: 28px; height: 28px; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center;
+  color: var(--inativo); border: 1px dashed var(--inativo);
+}
+.hist-acao.feita { color: var(--acento-texto); background: var(--acento-suave); border: 1px solid transparent; }
+.hist-texto { color: var(--tinta-2); font-size: 14px; }
+.hist-obs { grid-column: 2; font-size: 14px; color: var(--tinta-2); line-height: 1.4; }
+
+/* Seleção na fila de rodízio */
+.marcar { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; min-width: 32px; cursor: pointer; font-size: 14px; font-weight: 500; }
+.marcar input { width: 22px; height: 22px; margin: 0; accent-color: var(--acento); cursor: pointer; }
+.fila > li.marcado { background: var(--acento-suave); }
+.barra-selecao {
+  position: sticky; bottom: calc(68px + env(safe-area-inset-bottom)); z-index: 5;
+  display: flex; align-items: center; gap: 12px; padding: 10px 16px 10px 20px;
+  background: var(--superficie); border-top: 1px solid var(--linha); box-shadow: 0 -4px 12px rgba(20, 32, 30, 0.08);
+}
+.barra-selecao > span { flex: 1; }
+.barra-selecao .btn { min-height: 44px; }
+@media (min-width: 768px) { .barra-selecao { bottom: 0; } }
+
+/* Rodízio enxuto: uma linha por jogo, com a situação num ponto colorido */
+.rodizio { max-width: 760px; margin: 0 auto; }
+.fila > li { flex-wrap: nowrap; gap: 12px; padding: 6px 16px; }
+.ponto { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--acento); }
+.ponto.breve { background: var(--breve-barra); }
+.ponto.vencido { background: var(--vencido-barra); }
+
+/* Topo no celular: marca em duas linhas para caber com os botões */
+.topo { flex-wrap: nowrap; }
+.marca-texto { display: flex; flex-direction: column; line-height: 1.1; }
+.marca .marca-nome { font-size: 12px; }
+.marca-sep { display: none; }
+@media (min-width: 768px) {
+  .topo { flex-wrap: wrap; }
+  .marca-texto { flex-direction: row; align-items: baseline; }
+  .marca .marca-nome { font-size: inherit; }
+  .marca-sep { display: inline; padding: 0 0.3em; }
+}
+.rodizio .chip { padding: 0 12px; white-space: nowrap; }

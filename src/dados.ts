@@ -146,7 +146,7 @@ function exemplo(): Pick<Estado, 'jogos' | 'cuidados' | 'intervalo'> {
     ({ jogo, data: d(dias), abertura: true, silica, limpeza, obs });
   const cuidados: Cuidado[] = [
     sessao('Patchwork', 290, true, true, 'Caixa com cheiro de umidade, sílica trocada.'),
-    sessao('Patchwork', 200, false, false, 'Não realizado nenhum tratamento'),
+    sessao('Patchwork', 200, false, false),
     sessao('Patchwork', 15, false, true),
     sessao('Ticket to Ride', 165, true, false),
     sessao('Ticket to Ride', 72, false, true, 'Limpeza das cartas com pano seco.'),

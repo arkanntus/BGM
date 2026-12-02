@@ -4,7 +4,6 @@ import './tema.css';
 import { carregar, useDados } from './dados';
 import { useRota } from './ui';
 import Rodizio from './telas/Rodizio';
-import JogoDaVez from './telas/JogoDaVez';
 import Registrar from './telas/Registrar';
 import RegistrarLote from './telas/RegistrarLote';
 import Jogo from './telas/Jogo';
@@ -12,25 +11,26 @@ import EditarJogo from './telas/EditarJogo';
 import Acervo from './telas/Acervo';
 import Gastos from './telas/Gastos';
 import Conectar from './telas/Conectar';
+import Ajustes from './telas/Ajustes';
 
 function App() {
-  const [tela, arg] = useRota();
+  const [tela, arg, ...resto] = useRota();
   const { carregando, atualizando, erro, cuidados } = useDados();
   const conteudo = (() => {
     switch (tela) {
-      case 'sessao': return <JogoDaVez />;
       case 'registrar': return <Registrar inicial={arg} />;
       case 'cuidado': {
         const c = cuidados.find((x) => String(x.linha) === arg);
         return c ? <Registrar key={arg} editar={c} /> : <Jogo />;
       }
-      case 'lote': return <RegistrarLote />;
+      case 'lote': return <RegistrarLote nomes={arg ? [arg, ...resto] : []} />;
       case 'jogo': return <Jogo nome={arg} />;
       case 'editar': return <EditarJogo nome={arg} />;
       case 'novo': return <EditarJogo />;
       case 'acervo': return <Acervo />;
       case 'gastos': return <Gastos />;
       case 'conectar': return <Conectar />;
+      case 'ajustes': return <Ajustes />;
       default: return <Rodizio />;
     }
   })();

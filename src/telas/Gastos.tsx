@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import { useDados } from '../dados';
 import { MESES, MESES_CURTOS, gastos, hoje, reais, ultimosAnos, type Mensal } from '../regras';
-import { Pagina, Segmentado, link } from '../ui';
+import { Pagina, Segmentado } from '../ui';
 
 const soma = (a: number[]) => a.reduce((s, x) => s + x, 0);
 const maiuscula = (s: string) => s[0].toUpperCase() + s.slice(1);
@@ -16,7 +16,7 @@ export default function Gastos() {
   const [sel, setSel] = useState({ ano: anos[4], mes: +h.slice(5, 7) - 1 });
 
   return (
-    <Pagina secao="gastos" acao={{ rotulo: 'Registrar compra', href: link('novo') }}>
+    <Pagina secao="gastos">
       <div className="pilha" style={{ gap: 20 }}>
         <div>
           <h1>Gastos</h1>

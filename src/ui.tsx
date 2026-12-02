@@ -45,6 +45,9 @@ const P = {
   limpeza: 'M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z',
   compra: 'M5 8h14l-1 12H6zM9 8a3 3 0 0 1 6 0',
   editar: 'M4 20h4L19 9l-4-4L4 16zM13 7l4 4',
+  ajustes: 'M4 7h9M17 7h3M15 5v4M4 17h3M11 17h9M9 15v4',
+  estante: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z',
+  lista: 'M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01',
 };
 export type NomeIcone = keyof typeof P;
 export function Icone({ n, t = 20, w = 2 }: { n: NomeIcone; t?: number; w?: number }) {
@@ -62,20 +65,24 @@ const SECOES = [
 ] as const;
 
 /** Página principal: topo com menu no desktop, navegação embaixo no celular. */
-export function Pagina({ secao, acao, children }: { secao: string; acao?: { rotulo: string; href: string }; children: ReactNode }) {
+export function Pagina({ secao, children }: { secao: string; children: ReactNode }) {
   return (
     <>
       <header className="topo">
         <a className="marca" href={link()}>
-          <span className="marca-icone" style={{ color: '#FFFFFF' }}><Icone n="rodizio" /></span>
-          <span>BGM</span>
+          <img className="marca-icone" src="logo.svg" alt="" />
+          <span className="marca-texto">BGM<span className="marca-nome"><span className="marca-sep">·</span>Board Game Manager</span></span>
         </a>
         <nav className="nav-topo" aria-label="Principal">
           {SECOES.map((s) => (
             <a key={s.id} href={link(s.id)} aria-current={secao === s.id ? 'page' : undefined}>{s.nome}</a>
           ))}
         </nav>
-        {acao && <a className="btn" href={acao.href} style={{ minHeight: 44 }}><Icone n="mais" t={18} w={2.2} />{acao.rotulo}</a>}
+        <div className="topo-acoes">
+          <a className="btn so-largo" href={link('novo')} style={{ minHeight: 44 }}><Icone n="mais" t={18} w={2.2} />Adicionar jogo</a>
+          <a className="btn-icone so-celular" href={link('novo')} aria-label="Adicionar jogo"><Icone n="mais" t={22} w={2.2} /></a>
+          <a className="btn-icone" href={link('ajustes')} aria-label="Ajustes"><Icone n="ajustes" t={22} /></a>
+        </div>
       </header>
       <main className="conteudo">{children}</main>
       <nav className="nav-baixo" aria-label="Principal">
@@ -101,7 +108,7 @@ export function Tela({ titulo, fechar, rodape, onVoltar, children }: {
         </button>
         {titulo ? <h1>{titulo}</h1> : <span style={{ flex: 1 }} />}
         <a className="marca" href={link()} aria-label="Início">
-          <span className="marca-icone" style={{ color: '#FFFFFF' }}><Icone n="rodizio" /></span>
+          <img className="marca-icone" src="logo.svg" alt="" />
         </a>
       </header>
       <main className="estreito">{children}</main>

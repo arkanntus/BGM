@@ -16,7 +16,7 @@ npm run build   # gera dist/, pronto para GitHub Pages
 - `src/regras.ts`: dias sem abrir, status, vencimento, gastos por mês.
 - `src/dados.ts`: leitura e gravação na planilha.
 - `src/ui.tsx`: componentes da tela "Fundamentos" e roteador por hash.
-- `src/telas/`: Rodízio (lista e estante), Jogo da vez, Registrar, Registrar em lote, Jogo, Editar jogo, Acervo, Gastos (colunas e mapa), Conectar.
+- `src/telas/`: Rodízio (lista e estante, com seleção de vários jogos), Registrar, Registrar jogos marcados, Jogo, Editar jogo, Acervo, Gastos (colunas e mapa), Ajustes, Conectar.
 - `apps-script/`: API da planilha e migração do Histórico para a aba Cuidados.
 
 ## Publicação

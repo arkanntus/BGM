@@ -1,9 +1,9 @@
 // 2C Detalhe do jogo e histórico.
 import { useDados } from '../dados';
-import { ACOES, NOME_ACAO, dataBR, diasEntre, hoje, noRodizio, rodizio, reais, vendido } from '../regras';
-import { Barra, ICONE_ACAO, Icone, Selo, Tela, link, voltar, type NomeIcone } from '../ui';
+import { ACOES, NOME_ACAO, dataBR, type Acao, diasEntre, hoje, noRodizio, rodizio, reais, vendido } from '../regras';
+import { Barra, ICONE_ACAO, Icone, Selo, Tela, link, voltar } from '../ui';
 
-type Evento = { chave: string; titulo: string; data: string; obs?: string; icone: NomeIcone; neutro?: boolean; href?: string };
+type Evento = { chave: string; data: string; feitas?: Acao[]; texto?: string; obs?: string; href?: string };
 
 export default function Jogo({ nome = '' }: { nome?: string }) {
   const { jogos, cuidados, intervalo } = useDados();
@@ -16,12 +16,10 @@ export default function Jogo({ nome = '' }: { nome?: string }) {
 
   const eventos: Evento[] = cuidados
     .filter((c) => c.jogo === jogo.nome)
-    .map((c, i) => {
-      const feitas = ACOES.filter((a) => c[a]);
-      return { chave: `c${i}`, titulo: feitas.map((a) => NOME_ACAO[a]).join(' · ') || 'Anotação', data: c.data, obs: c.obs, icone: ICONE_ACAO[feitas[0] ?? 'abertura'], href: c.linha ? link('cuidado', String(c.linha)) : undefined };
-    });
-  if (jogo.compraData) eventos.push({ chave: 'compra', titulo: `Compra${jogo.compraValor ? ` · R$ ${reais(jogo.compraValor)}` : ''}`, data: jogo.compraData, icone: 'compra', neutro: true, href: link('editar', jogo.nome) });
-  if (jogo.vendaData) eventos.push({ chave: 'venda', titulo: `Venda${jogo.vendaValor ? ` · R$ ${reais(jogo.vendaValor)}` : ''}`, data: jogo.vendaData, icone: 'compra', neutro: true, href: link('editar', jogo.nome) });
+    .map((c, i) => ({ chave: `c${i}`, data: c.data, feitas: ACOES.filter((a) => c[a]), obs: c.obs, href: c.linha ? link('cuidado', String(c.linha)) : undefined }));
+  const valor = (v?: number) => (v ? ` · R$ ${reais(v)}` : '');
+  if (jogo.compraData) eventos.push({ chave: 'compra', data: jogo.compraData, texto: `Compra${valor(jogo.compraValor)}`, href: link('editar', jogo.nome) });
+  if (jogo.vendaData) eventos.push({ chave: 'venda', data: jogo.vendaData, texto: `Venda${valor(jogo.vendaValor)}`, href: link('editar', jogo.nome) });
   eventos.sort((a, b) => b.data.localeCompare(a.data));
 
   return (
@@ -55,24 +53,31 @@ export default function Jogo({ nome = '' }: { nome?: string }) {
 
       <section aria-labelledby="hist" className="pilha" style={{ gap: 12 }}>
         <h2 id="hist">Histórico</h2>
-        <ol className="lista" style={{ display: 'flex', flexDirection: 'column' }}>
-          {eventos.map((e, i) => (
-            <li key={e.chave} style={{ display: 'flex', gap: 14 }}>
-              <div style={{ flex: 'none', width: 36, display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-                <span style={{ width: 36, height: 36, borderRadius: 12, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--acento-texto)', background: e.neutro ? 'var(--neutro)' : 'var(--acento-suave)' }}>
-                  <Icone n={e.icone} />
-                </span>
-                <span style={{ flex: 1, width: 2, minHeight: 14, background: i < eventos.length - 1 ? 'var(--inativo)' : 'transparent' }} />
-              </div>
-              <div style={{ flex: 1, minWidth: 0, padding: '4px 0 18px' }}>
+        <p className="apoio legenda">
+          {ACOES.map((a) => <span key={a}><Icone n={ICONE_ACAO[a]} t={16} /> {NOME_ACAO[a]}</span>)}
+        </p>
+        <ol className="lista historico">
+          {eventos.map((e) => {
+            const descricao = e.texto ?? (e.feitas!.map((a) => NOME_ACAO[a]).join(', ') || 'Anotação');
+            const conteudo = (
+              <>
+                <span className="hist-data">{dataBR(e.data)}</span>
+                {e.feitas
+                  ? <span className="hist-acoes" aria-hidden="true">
+                      {ACOES.map((a) => <span key={a} className={`hist-acao${e.feitas!.includes(a) ? ' feita' : ''}`}><Icone n={ICONE_ACAO[a]} t={16} /></span>)}
+                    </span>
+                  : <span className="hist-texto">{e.texto}</span>}
+                {e.obs && <span className="hist-obs">{e.obs}</span>}
+              </>
+            );
+            return (
+              <li key={e.chave}>
                 {e.href
-                  ? <a href={e.href} className="evento" aria-label={`Editar: ${e.titulo}, ${dataBR(e.data)}`}>{e.titulo}<Icone n="editar" t={16} /></a>
-                  : <div style={{ fontWeight: 600 }}>{e.titulo}</div>}
-                <div className="apoio">{dataBR(e.data)}</div>
-                {e.obs && <p style={{ marginTop: 4, fontSize: 14 }}>{e.obs}</p>}
-              </div>
-            </li>
-          ))}
+                  ? <a href={e.href} className="hist-linha" aria-label={`Editar ${dataBR(e.data)}: ${descricao}${e.obs ? `. ${e.obs}` : ''}`}>{conteudo}</a>
+                  : <div className="hist-linha">{conteudo}</div>}
+              </li>
+            );
+          })}
           {eventos.length === 0 && <li className="sub">Nenhum registro ainda.</li>}
         </ol>
       </section>

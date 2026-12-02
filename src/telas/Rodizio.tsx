@@ -1,175 +1,108 @@
 // 1A Fila de rodízio + 1B Estante, na mesma página.
-import { useEffect, useState } from 'react';
-import { salvarIntervalo, useDados } from '../dados';
-import { dataBR, diaMes, diasEntre, faixa, hoje, rodizio, type ItemRodizio, type Status } from '../regras';
-import { Barra, Icone, Pagina, Segmentado, Selo, link } from '../ui';
+import { useState } from 'react';
+import { useDados } from '../dados';
+import { NOME_STATUS, diaMes, faixa, hoje, rodizio, type ItemRodizio } from '../regras';
+import { Icone, Pagina, Segmentado, link } from '../ui';
 
-const DIAS_SEMANA = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
+// Seleção da fila: fica guardada enquanto o app está aberto, para voltar da tela de registro sem perdê-la.
+let selecaoGuardada = new Set<string>();
+export const limparSelecao = () => { selecaoGuardada = new Set(); };
+
+type Filtro = 'cuidado' | 'todos';
 
 export default function Rodizio() {
   const { jogos, cuidados, intervalo, exemplo } = useDados();
-  const h = hoje();
-  const itens = rodizio(jogos, cuidados, intervalo, h);
+  const itens = rodizio(jogos, cuidados, intervalo, hoje());
   const [vista, setVista] = useState<'lista' | 'estante'>('lista');
-  const conta = (s: Status) => itens.filter((i) => i.status === s).length;
-
-  const futuros = itens.filter((i) => i.vence && i.vence >= h);
-  const proxima = futuros.map((i) => i.vence!).sort()[0];
-  const noDia = futuros.filter((i) => i.vence === proxima).length;
+  const [filtro, setFiltro] = useState<Filtro>('cuidado');
+  const precisam = itens.filter((i) => i.status !== 'emdia');
+  const vencidos = itens.filter((i) => i.status === 'vencido').length;
 
   return (
-    <Pagina secao="" acao={{ rotulo: 'Registrar cuidado', href: link('registrar') }}>
-      <div className="pilha" style={{ gap: 20 }}>
+    <Pagina secao="">
+      <div className="pilha rodizio" style={{ gap: 16 }}>
         {exemplo && (
           <p className="cartao apoio" style={{ padding: '12px 16px' }}>
             Mostrando dados de exemplo. <a href={link('conectar')}>Conectar a planilha</a>
           </p>
         )}
-        <div className="linha-flex" style={{ justifyContent: 'space-between', alignItems: 'flex-end', gap: 16 }}>
-          <div>
-            <h1>Rodízio</h1>
-            <p className="sub">{new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).replace(/^./, (c) => c.toUpperCase())}</p>
-          </div>
-          <div className="linha-flex">
-            <a className="btn btn-sec" href={link('lote')}>Registrar vários</a>
-            <a className="btn" href={link('sessao')}>Começar sessão</a>
-          </div>
+        <div>
+          <h1>Rodízio</h1>
+          <p className="sub">{itens.length} jogos · {vencidos} {vencidos === 1 ? 'vencido' : 'vencidos'} · {precisam.length - vencidos} em breve</p>
         </div>
 
-        <section aria-label="Resumo" className="resumo">
-          <div className="cartao">
-            <div className="apoio">Em rodízio</div>
-            <div className="num">{itens.length}</div>
-            <div className="apoio">jogos acompanhados</div>
-          </div>
-          <div className="cartao">
-            <div className="apoio">Próximo vencimento</div>
-            <div className="num">{proxima ? diaMes(proxima) : '–'}</div>
-            <div className="apoio">
-              {proxima ? `em ${diasEntre(h, proxima)} dias${noDia > 1 ? ` · ${noDia} jogos no mesmo dia` : ''}` : 'nenhum à frente'}
-            </div>
-          </div>
-          <div className="cartao">
-            <div className="apoio">Vencidos</div>
-            <div className="linha-flex" style={{ gap: 10 }}>
-              <span className="num">{conta('vencido')}</span>
-              {conta('vencido') === 0 && <span style={{ color: 'var(--acento)' }}><Icone n="ok" t={22} w={2.4} /></span>}
-            </div>
-            <div className="apoio">{conta('vencido') === 0 ? `nenhum passou de ${intervalo} dias` : `passaram de ${intervalo} dias`}</div>
-          </div>
-        </section>
-
-        <div style={{ maxWidth: 280 }}>
-          <Segmentado rotulo="Visualização" valor={vista} onChange={setVista} opcoes={[['lista', 'Lista'], ['estante', 'Estante']]} />
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+          {vista === 'lista'
+            ? (
+              <div style={{ display: 'flex', gap: 8, minWidth: 0 }}>
+                <button className="chip" aria-pressed={filtro === 'cuidado'} onClick={() => setFiltro('cuidado')}>Precisam de cuidado · {precisam.length}</button>
+                <button className="chip" aria-pressed={filtro === 'todos'} onClick={() => setFiltro('todos')}>Todos · {itens.length}</button>
+              </div>
+            )
+            : <span className="sub">Quanto mais escuro, mais tempo sem abrir.</span>}
+          <button className="btn-icone" aria-label={vista === 'lista' ? 'Ver como estante' : 'Ver como lista'}
+            onClick={() => setVista(vista === 'lista' ? 'estante' : 'lista')}>
+            <Icone n={vista === 'lista' ? 'estante' : 'lista'} t={20} />
+          </button>
         </div>
 
         {vista === 'lista'
-          ? (
-            <div className="colunas">
-              <Fila itens={itens} intervalo={intervalo} conta={conta} />
-              <aside className="pilha" style={{ gap: 20 }}>
-                <Agenda itens={futuros} />
-                <Intervalo atual={intervalo} />
-              </aside>
-            </div>
-          )
+          ? <Fila itens={filtro === 'todos' ? itens : precisam} todos={itens} filtro={filtro} />
           : <Estante itens={itens} intervalo={intervalo} />}
       </div>
     </Pagina>
   );
 }
 
-function Fila({ itens, intervalo, conta }: { itens: ItemRodizio[]; intervalo: number; conta: (s: Status) => number }) {
-  const [filtro, setFiltro] = useState<Status | 'todos'>('todos');
-  const visiveis = filtro === 'todos' ? itens : itens.filter((i) => i.status === filtro);
-  const chips: [Status | 'todos', string, number][] = [
-    ['todos', 'Todos', itens.length], ['emdia', 'Em dia', conta('emdia')], ['breve', 'Em breve', conta('breve')], ['vencido', 'Vencidos', conta('vencido')],
-  ];
+function Fila({ itens, todos, filtro }: { itens: ItemRodizio[]; todos: ItemRodizio[]; filtro: Filtro }) {
+  const existe = new Set(todos.map((i) => i.jogo.nome));
+  const [sel, setSelBruto] = useState(() => new Set([...selecaoGuardada].filter((n) => existe.has(n))));
+  const setSel = (s: Set<string>) => { selecaoGuardada = s; setSelBruto(s); };
+  const alternar = (n: string) => { const s = new Set(sel); if (!s.delete(n)) s.add(n); setSel(s); };
+  const todosVisiveis = itens.length > 0 && itens.every((i) => sel.has(i.jogo.nome));
+  const marcarVisiveis = () => {
+    const s = new Set(sel);
+    for (const i of itens) if (todosVisiveis) s.delete(i.jogo.nome); else s.add(i.jogo.nome);
+    setSel(s);
+  };
+  const ordem = todos.map((i) => i.jogo.nome).filter((n) => sel.has(n));
+
   return (
-    <section aria-labelledby="fila" className="cartao" style={{ padding: 0, overflow: 'hidden' }}>
-      <div style={{ padding: '20px 20px 16px', display: 'flex', flexDirection: 'column', gap: 14 }}>
-        <div>
-          <h2 id="fila">Fila de rodízio</h2>
-          <p className="apoio">Do mais antigo para o mais recente, contando a última abertura de cada jogo.</p>
-        </div>
-        <div className="linha-flex">
-          {chips.map(([v, nome, n]) => (
-            <button key={v} className="chip" aria-pressed={filtro === v} onClick={() => setFiltro(v)}>{nome} · {n}</button>
-          ))}
-        </div>
-      </div>
+    <section aria-label="Fila de rodízio" className="cartao" style={{ padding: 0, overflow: 'clip' }}>
+      {itens.length > 0 && (
+        <label className="marcar" style={{ padding: '4px 16px' }}>
+          <input type="checkbox" checked={todosVisiveis} onChange={marcarVisiveis} />
+          {todosVisiveis ? 'Desmarcar todos' : 'Marcar todos'}
+        </label>
+      )}
       <ul className="lista fila">
-        {visiveis.map((i) => (
-          <li key={i.jogo.nome}>
-            <div style={{ flex: '1 1 170px', minWidth: 0 }}>
+        {itens.map((i) => (
+          <li key={i.jogo.nome} className={sel.has(i.jogo.nome) ? 'marcado' : undefined}>
+            <label className="marcar">
+              <input type="checkbox" checked={sel.has(i.jogo.nome)} onChange={() => alternar(i.jogo.nome)} aria-label={`Selecionar ${i.jogo.nome}`} />
+            </label>
+            <span className={`ponto ${i.status}`} role="img" aria-label={NOME_STATUS[i.status]} />
+            <div style={{ flex: 1, minWidth: 0 }}>
               <a className="nome" href={link('jogo', i.jogo.nome)}>{i.jogo.nome}</a>
-              <div className="apoio">{i.ref ? `Última abertura ${dataBR(i.ref)}` : 'Nunca aberto'}</div>
-            </div>
-            <div style={{ flex: '1 1 150px', minWidth: 0 }}>
-              <div className="apoio" style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 6 }}>
-                <span>{i.dias} de {intervalo} dias</span>
-                {i.vence && <span>vence {diaMes(i.vence)}</span>}
-              </div>
-              <Barra s={i.status} pct={(i.dias / intervalo) * 100} />
-            </div>
-            <Selo s={i.status} />
-            <a className="btn btn-sec" href={link('registrar', i.jogo.nome)} style={{ minHeight: 44, minWidth: 104, fontSize: 14 }}>Registrar</a>
-          </li>
-        ))}
-        {visiveis.length === 0 && <li className="sub">Nenhum jogo neste filtro.</li>}
-      </ul>
-    </section>
-  );
-}
-
-function Agenda({ itens }: { itens: ItemRodizio[] }) {
-  const grupos = new Map<string, ItemRodizio[]>();
-  for (const i of [...itens].sort((a, b) => a.vence!.localeCompare(b.vence!))) grupos.set(i.vence!, [...(grupos.get(i.vence!) ?? []), i]);
-  return (
-    <section aria-labelledby="agenda" className="cartao">
-      <h2 id="agenda" style={{ fontSize: 18, marginBottom: 14 }}>Próximos vencimentos</h2>
-      <ul className="lista pilha" style={{ gap: 14 }}>
-        {[...grupos].slice(0, 4).map(([data, g]) => (
-          <li key={data} style={{ display: 'flex', gap: 14, alignItems: 'flex-start' }}>
-            <div style={{ flex: 'none', width: 56, padding: '6px 0', borderRadius: 10, background: 'var(--acento-suave)', textAlign: 'center' }}>
-              <div style={{ fontSize: 12, color: 'var(--acento-texto)', fontWeight: 600, textTransform: 'uppercase' }}>
-                {DIAS_SEMANA[new Date(data + 'T12:00').getDay()]}
-              </div>
-              <div className="num" style={{ fontSize: 17 }}>{diaMes(data)}</div>
-            </div>
-            <div style={{ minWidth: 0 }}>
-              <div style={{ fontWeight: 600 }}>{g.length > 1 ? `${g.length} jogos` : g[0].jogo.nome}</div>
               <div className="apoio">
-                {g.length > 1
-                  ? g.slice(0, 3).map((i) => i.jogo.nome).join(', ') + (g.length > 3 ? ` e outros ${g.length - 3}` : '')
-                  : `Última abertura ${dataBR(g[0].ref)}`}
+                {i.ref ? `${i.dias} dias · ${i.status === 'vencido' ? 'venceu' : 'vence'} ${diaMes(i.vence!)}` : 'Nunca aberto'}
               </div>
             </div>
           </li>
         ))}
-        {grupos.size === 0 && <li className="sub">Nada vencendo à frente.</li>}
+        {itens.length === 0 && (
+          <li className="sub" style={{ padding: 20 }}>
+            {filtro === 'cuidado' ? 'Nenhum jogo precisa de cuidado agora.' : 'Nenhum jogo no rodízio.'}
+          </li>
+        )}
       </ul>
-    </section>
-  );
-}
-
-function Intervalo({ atual }: { atual: number }) {
-  const [valor, setValor] = useState(atual);
-  // grava 0,6 s depois de parar de arrastar, para não mandar um pedido por passo
-  useEffect(() => {
-    if (valor === atual) return;
-    const t = setTimeout(() => salvarIntervalo(valor), 600);
-    return () => clearTimeout(t);
-  }, [valor, atual]);
-  return (
-    <section className="cartao">
-      <label htmlFor="janela" style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 600 }}>
-        <span>Intervalo entre aberturas</span><span>{valor} dias</span>
-      </label>
-      <input id="janela" type="range" min={30} max={180} step={5} value={valor} onChange={(e) => setValor(+e.target.value)}
-        style={{ width: '100%', margin: '14px 0 6px', accentColor: 'var(--acento)' }} />
-      <div className="apoio" style={{ display: 'flex', justifyContent: 'space-between' }}><span>30</span><span>180</span></div>
-      <p className="apoio" style={{ marginTop: 10 }}>Muda o vencimento de todos os jogos de uma vez.</p>
+      {sel.size > 0 && (
+        <div className="barra-selecao" role="region" aria-label="Jogos selecionados">
+          <span><strong>{sel.size}</strong> {sel.size === 1 ? 'selecionado' : 'selecionados'}</span>
+          <button className="btn-disc" onClick={() => setSel(new Set())}>Limpar</button>
+          <a className="btn" href={link('lote', ...ordem)}>Registrar</a>
+        </div>
+      )}
     </section>
   );
 }
@@ -185,10 +118,7 @@ function Estante({ itens, intervalo }: { itens: ItemRodizio[]; intervalo: number
   const qtd = (f: number) => itens.filter((i) => faixa(i.dias, intervalo) === f).length;
   return (
     <section aria-label="Estante" className="pilha">
-      <div className="linha-flex" style={{ justifyContent: 'space-between', gap: 16 }}>
-        <p className="sub">Cada quadrado é um jogo. Quanto mais escuro, mais tempo sem abrir.</p>
-        <Segmentado rotulo="Ordenar" valor={ordem} onChange={setOrdem} opcoes={[['antigos', 'Mais antigos'], ['az', 'A–Z'], ['novos', 'Mais novos']]} />
-      </div>
+      <Segmentado rotulo="Ordenar" valor={ordem} onChange={setOrdem} opcoes={[['antigos', 'Mais antigos'], ['az', 'A–Z'], ['novos', 'Mais novos']]} />
       <ul aria-label="Legenda" className="lista linha-flex" style={{ gap: '8px 24px' }}>
         {legenda.map((l, f) => (
           <li key={l} className="linha-flex" style={{ fontSize: 14 }}>
