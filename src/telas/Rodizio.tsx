@@ -1,6 +1,6 @@
 // 1A Fila de rodízio + 1B Estante, na mesma página.
 import { Fragment, useState } from 'react';
-import { useDados } from '../dados';
+import { URL_GUIA, useDados } from '../dados';
 import { NOME_STATUS, diaMes, faixa, hoje, rodizio, type ItemRodizio } from '../regras';
 import { Icone, Pagina, Segmentado, link } from '../ui';
 
@@ -25,7 +25,7 @@ export default function Rodizio() {
       <div className="pilha rodizio" style={{ gap: 16 }}>
         {exemplo && (
           <p className="cartao apoio" style={{ padding: '12px 16px' }}>
-            Mostrando dados de exemplo. <a href={link('conectar')}>Conectar a planilha</a>
+            Mostrando dados de exemplo. <a href={link('conectar')}>Conectar a planilha</a> · <a href={URL_GUIA} target="_blank" rel="noopener noreferrer">Como instalar</a>
           </p>
         )}
         <div>

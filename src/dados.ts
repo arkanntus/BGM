@@ -20,6 +20,8 @@ export type Estado = {
 const CHAVE_CONEXAO = 'bgm.conexao';
 /** Versão da API do Apps Script que este app espera (VERSAO em apps-script/Code.gs). */
 const VERSAO_SCRIPT = 2;
+/** Guia de instalação (planilha modelo + Apps Script) para quem ainda não conectou. */
+export const URL_GUIA = 'https://github.com/arkanntus/BGM#planilha-modelo-comece-por-aqui';
 const SCRIPT_VELHO = 'O Apps Script publicado está desatualizado. No editor do script, cole o Code.gs novo e vá em Implantar → Gerenciar implantações → Editar → Versão: Nova versão → Implantar.';
 let scriptVelho = false;
 // Última leitura da planilha. Só serve para abrir rápido: toda gravação vai direto à planilha,
