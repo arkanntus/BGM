@@ -2,7 +2,9 @@
 
 O `Code.gs` transforma a planilha "Rotação de jogos" na API do app. Não há servidor próprio.
 
-A planilha já foi preparada: a aba `Cuidados` guarda uma linha por sessão de cuidado, a aba `Config`
+Comece pela [planilha modelo](../README.md#planilha-modelo-comece-por-aqui): faça uma cópia dela antes de instalar.
+
+A planilha já vem preparada: a aba `Cuidados` guarda uma linha por sessão de cuidado, a aba `Config`
 guarda o intervalo, e as colunas Abertura, Troca sílica, Limpeza e Histórico da aba `Rotação`
 são fórmulas sobre `Cuidados`. A aba `Rotação (antes da migração)` é a cópia de antes da mudança.
 
