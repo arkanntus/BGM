@@ -111,7 +111,7 @@ function salvarCuidados(novos, edicoes, exclusoes) {
   linhasExclusao.forEach((l) => s.deleteRow(l));
   if (!novos.length) return;
   const linhas = novos.map(valores);
-  const inicio = s.getLastRow() + 1;
+  const inicio = proximaLinha(s);
   s.getRange(inicio, 1, linhas.length, 6).setValues(linhas);
   s.getRange(inicio, 2, linhas.length, 1).setNumberFormat('dd/mm/yyyy');
   s.getRange(inicio, 3, linhas.length, 3).insertCheckboxes();
@@ -127,7 +127,7 @@ function salvarJogo(j, original) {
   if (linhas.some((l) => l !== existente && String(l.v[0]).trim().toLowerCase() === nome.toLowerCase())) {
     throw new Error('Já existe um jogo chamado ' + nome);
   }
-  const linha = existente ? existente.linha : s.getLastRow() + 1;
+  const linha = existente ? existente.linha : proximaLinha(s);
   s.getRange(linha, 1, 1, 7).setValues([[
     nome,
     !!j.acompanha,
@@ -159,6 +159,15 @@ function aba(nome) {
   const s = SpreadsheetApp.getActive().getSheetByName(nome);
   if (!s) throw new Error('Aba não encontrada: ' + nome);
   return s;
+}
+
+/** Próxima linha livre pela coluna A. getLastRow() não serve: fórmulas e caixas de seleção pré-preenchidas nas outras colunas o inflam. */
+function proximaLinha(s) {
+  const a = s.getRange(1, 1, s.getMaxRows(), 1).getValues();
+  let i = a.length;
+  while (i > 1 && !String(a[i - 1][0]).trim()) i--;
+  if (i + 1 > a.length) s.insertRowAfter(a.length);
+  return i + 1;
 }
 
 function linhasJogos() {
