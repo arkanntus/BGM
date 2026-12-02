@@ -56,17 +56,17 @@ export default function Acervo() {
           <h1>Acervo</h1>
           <p className="sub">Todos os jogos, com compra e venda.</p>
         </div>
-        <div className="linha-flex" style={{ gap: 12 }}>
+        <div className="acervo-barra">
           <input className="entrada" type="search" aria-label="Buscar jogo" placeholder="Buscar jogo" value={busca}
-            onChange={(e) => setBusca(e.target.value)} style={{ flex: '1 1 240px', width: 'auto' }} />
-          <div className="linha-flex">
+            onChange={(e) => setBusca(e.target.value)} />
+          <div className="seg" role="group" aria-label="Filtrar jogos">
             {([['tenho', 'Tenho'], ['vendidos', 'Vendidos'], ['todos', 'Todos']] as const).map(([v, nome]) => (
-              <button key={v} className="chip" aria-pressed={filtro === v} onClick={() => setFiltro(v)}>{nome} · {qtd(v)}</button>
+              <button key={v} aria-pressed={filtro === v} onClick={() => setFiltro(v)}>{nome} <span className="qtd">{qtd(v)}</span></button>
             ))}
           </div>
-          <label className="linha-flex" style={{ gap: 8, flex: '1 1 240px' }}>
-            <span className="apoio" style={{ flex: 'none' }}>Ordenar por</span>
-            <select className="entrada" value={ordem} onChange={(e) => setOrdem(e.target.value as Ordem)} style={{ flex: 1, width: 'auto', minWidth: 0 }}>
+          <label className="ordenar">
+            <span className="apoio">Ordenar por</span>
+            <select value={ordem} onChange={(e) => setOrdem(e.target.value as Ordem)}>
               {Object.entries(ORDENS).map(([v, o]) => <option key={v} value={v}>{o.nome}</option>)}
             </select>
           </label>

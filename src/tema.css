@@ -138,6 +138,24 @@ p { margin: 0; }
   background: transparent; color: var(--tinta-3); font-size: 14px; white-space: nowrap;
 }
 .seg button[aria-pressed='true'] { background: var(--superficie); color: var(--tinta); font-weight: 600; }
+/* Acervo: busca, filtro segmentado e ordenação; no celular um item por linha, no desktop lado a lado */
+.acervo-barra { display: flex; flex-direction: column; gap: 12px; }
+.acervo-barra .seg button { padding: 0 8px; }
+.acervo-barra .qtd { color: var(--tinta-3); font-weight: 400; margin-left: 2px; }
+.acervo-barra .seg button[aria-pressed='true'] .qtd { color: var(--tinta-2); }
+.ordenar { display: flex; align-items: center; gap: 10px; }
+.ordenar .apoio { flex: none; }
+.ordenar select {
+  flex: 1; min-width: 0; min-height: 44px; padding: 0 12px; border: 1px solid var(--borda-campo);
+  border-radius: 12px; background: var(--superficie); font-size: 15px;
+}
+@media (min-width: 768px) {
+  .acervo-barra { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 12px; }
+  .acervo-barra .entrada { flex: 1 1 240px; width: auto; }
+  .acervo-barra .seg button { flex: none; padding: 0 16px; }
+  .ordenar { flex: 0 1 300px; }
+}
+
 .opcao {
   flex: 1; min-height: 48px; padding: 0 12px; border: 1px solid var(--borda-campo); border-radius: 12px;
   background: var(--superficie); font-size: 14px;
