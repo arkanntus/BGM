@@ -308,6 +308,9 @@ a.hist-linha:hover { background: var(--acento-suave); }
 .ponto { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--acento); }
 .ponto.breve { background: var(--breve-barra); }
 .ponto.vencido { background: var(--vencido-barra); }
+.ponto.novo { background: #3F5FBF; }
+.fila > li.divisor { padding: 8px 16px 4px; min-height: 0; background: var(--neutro); border-top: 1px solid var(--linha); }
+.divisor span { font-size: 12px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--tinta-3); }
 
 /* Topo no celular: marca em duas linhas para caber com os botões */
 .topo { flex-wrap: nowrap; }

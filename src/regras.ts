@@ -64,16 +64,17 @@ export function status(dias: number, intervalo: number): Status {
 /** Faixa de cor da estante, 0 a 3, em terços do intervalo (0–29, 30–59, 60–89, 90+). */
 export const faixa = (dias: number, intervalo: number) => Math.min(3, Math.floor((dias * 3) / intervalo));
 
-export type ItemRodizio = { jogo: Jogo; ref?: string; dias: number; vence?: string; status: Status };
+/** novo: ainda sem nenhum cuidado (recém-comprado); o primeiro registro é a chegada em casa. */
+export type ItemRodizio = { jogo: Jogo; ref?: string; dias: number; vence?: string; status: Status; novo: boolean };
 
-/** Jogos do rodízio, do mais antigo para o mais recente. Sem data nenhuma conta como vencido. */
+/** Jogos do rodízio, do mais antigo para o mais recente (a tela separa os novos). Sem data nenhuma conta como vencido. */
 export function rodizio(jogos: Jogo[], cuidados: Cuidado[], intervalo: number, dataHoje: string): ItemRodizio[] {
   return jogos
     .filter(noRodizio)
     .map((jogo) => {
       const ref = referencia(jogo, cuidados);
       const dias = ref ? diasEntre(ref, dataHoje) : intervalo;
-      return { jogo, ref, dias, vence: ref && somarDias(ref, intervalo), status: status(dias, intervalo) };
+      return { jogo, ref, dias, vence: ref && somarDias(ref, intervalo), status: status(dias, intervalo), novo: !cuidados.some((c) => c.jogo === jogo.nome) };
     })
     .sort((a, b) => b.dias - a.dias || a.jogo.nome.localeCompare(b.jogo.nome, 'pt-BR'));
 }

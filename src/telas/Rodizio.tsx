@@ -1,5 +1,5 @@
 // 1A Fila de rodízio + 1B Estante, na mesma página.
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import { useDados } from '../dados';
 import { NOME_STATUS, diaMes, faixa, hoje, rodizio, type ItemRodizio } from '../regras';
 import { Icone, Pagina, Segmentado, link } from '../ui';
@@ -15,8 +15,10 @@ export default function Rodizio() {
   const itens = rodizio(jogos, cuidados, intervalo, hoje());
   const [vista, setVista] = useState<'lista' | 'estante'>('lista');
   const [filtro, setFiltro] = useState<Filtro>('cuidado');
-  const precisam = itens.filter((i) => i.status !== 'emdia');
+  const precisam = itens.filter((i) => i.status !== 'emdia' || i.novo);
   const vencidos = itens.filter((i) => i.status === 'vencido').length;
+  const breves = itens.filter((i) => i.status === 'breve').length;
+  const novos = itens.filter((i) => i.novo).length;
 
   return (
     <Pagina secao="">
@@ -28,7 +30,7 @@ export default function Rodizio() {
         )}
         <div>
           <h1>Rodízio</h1>
-          <p className="sub">{itens.length} jogos · {vencidos} {vencidos === 1 ? 'vencido' : 'vencidos'} · {precisam.length - vencidos} em breve</p>
+          <p className="sub">{itens.length} jogos · {vencidos} {vencidos === 1 ? 'vencido' : 'vencidos'} · {breves} em breve{novos > 0 && ` · ${novos} ${novos === 1 ? 'novo' : 'novos'}`}</p>
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
@@ -76,19 +78,22 @@ function Fila({ itens, todos, filtro }: { itens: ItemRodizio[]; todos: ItemRodiz
         </label>
       )}
       <ul className="lista fila">
-        {itens.map((i) => (
-          <li key={i.jogo.nome} className={sel.has(i.jogo.nome) ? 'marcado' : undefined}>
+        {[...itens.filter((i) => i.novo), ...itens.filter((i) => !i.novo)].map((i, k, todosOrdenados) => (
+          <Fragment key={i.jogo.nome}>
+          {k > 0 && !i.novo && todosOrdenados[k - 1].novo && <li className="divisor" role="separator"><span>Em rodízio</span></li>}
+          <li className={sel.has(i.jogo.nome) ? 'marcado' : undefined}>
             <label className="marcar">
               <input type="checkbox" checked={sel.has(i.jogo.nome)} onChange={() => alternar(i.jogo.nome)} aria-label={`Selecionar ${i.jogo.nome}`} />
             </label>
-            <span className={`ponto ${i.status}`} role="img" aria-label={NOME_STATUS[i.status]} />
+            <span className={`ponto ${i.novo ? 'novo' : i.status}`} role="img" aria-label={i.novo ? 'Novo' : NOME_STATUS[i.status]} />
             <div style={{ flex: 1, minWidth: 0 }}>
               <a className="nome" href={link('jogo', i.jogo.nome)}>{i.jogo.nome}</a>
               <div className="apoio">
-                {i.ref ? `${i.dias} dias · ${i.status === 'vencido' ? 'venceu' : 'vence'} ${diaMes(i.vence!)}` : 'Nunca aberto'}
+                {i.novo ? `Novo · comprado em ${i.jogo.compraData ? diaMes(i.jogo.compraData) : "?"}` : i.ref ? `${i.dias} dias · ${i.status === 'vencido' ? 'venceu' : 'vence'} ${diaMes(i.vence!)}` : 'Nunca aberto'}
               </div>
             </div>
           </li>
+          </Fragment>
         ))}
         {itens.length === 0 && (
           <li className="sub" style={{ padding: 20 }}>

@@ -20,6 +20,17 @@ test('regras do rodízio', () => {
   expect(r.map((i) => [i.jogo.nome, i.dias, i.vence])).toEqual([['Jogo A', 73, '2026-12-17'], ['Jogo B', 10, '2027-02-18']]);
 });
 
+test('jogos novos: acompanhados e sem nenhum cuidado', () => {
+  const jogos: Jogo[] = [
+    { nome: 'Velho', acompanha: true, compraData: '2024-01-01' },
+    { nome: 'Novo', acompanha: true, compraData: '2026-11-28' },
+    { nome: 'Não acompanha', acompanha: false, compraData: '2026-11-28' },
+  ];
+  const marca = (cs: Cuidado[]) => rodizio(jogos, cs, 90, '2026-11-30').map((i) => [i.jogo.nome, i.novo]);
+  expect(marca([c('Velho', '2026-09-18')])).toEqual([['Velho', false], ['Novo', true]]);
+  expect(marca([c('Velho', '2026-09-18'), c('Novo', '2026-11-30', false)])).toEqual([['Velho', false], ['Novo', false]]);
+});
+
 test('gastos e valores', () => {
   const g = gastos([{ nome: 'A', acompanha: true, compraData: '2024-03-10', compraValor: 100, vendaData: '2025-03-01', vendaValor: 80 }], [2024, 2025]);
   expect(g[2024].compras[2]).toBe(100);

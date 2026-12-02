@@ -170,6 +170,7 @@ function exemplo(): Pick<Estado, 'jogos' | 'cuidados' | 'intervalo'> {
     { nome: 'Codenames', acompanha: true, compraData: d(1290), compraValor: 99.9, vendaData: d(240), vendaValor: 60 },
     { nome: 'Patchwork', acompanha: true, compraData: d(610), compraValor: 134.9 },
     { nome: 'Ticket to Ride', acompanha: true, compraData: d(380), compraValor: 319.9 },
+    { nome: 'Wingspan', acompanha: true, compraData: d(3), compraValor: 289.9 }, // novo: ainda sem cuidados
   ];
   const sessao = (jogo: string, dias: number, silica: boolean, limpeza: boolean, obs = ''): Cuidado =>
     ({ jogo, data: d(dias), abertura: true, silica, limpeza, obs });
