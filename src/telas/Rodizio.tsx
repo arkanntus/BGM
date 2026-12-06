@@ -1,18 +1,21 @@
 // 1A Fila de rodízio + 1B Estante, na mesma página.
 import { Fragment, useState } from 'react';
 import { URL_GUIA, useDados } from '../dados';
-import { NOME_STATUS, diaMes, faixa, hoje, rodizio, type ItemRodizio } from '../regras';
+import { ACOES, NOME_ACAO, NOME_STATUS, diaMes, faixa, hoje, quando, recentes, rodizio, type Cuidado, type ItemRodizio } from '../regras';
 import { Icone, Pagina, Segmentado, link } from '../ui';
 
 // Seleção da fila: fica guardada enquanto o app está aberto, para voltar da tela de registro sem perdê-la.
 let selecaoGuardada = new Set<string>();
 export const limparSelecao = () => { selecaoGuardada = new Set(); };
 
-type Filtro = 'cuidado' | 'todos';
+type Filtro = 'cuidado' | 'recentes' | 'todos';
 
 export default function Rodizio() {
   const { jogos, cuidados, intervalo, exemplo } = useDados();
-  const itens = rodizio(jogos, cuidados, intervalo, hoje());
+  const h = hoje();
+  const itens = rodizio(jogos, cuidados, intervalo, h);
+  const rec = recentes(cuidados, h);
+  const doRecente = [...rec.keys()].flatMap((n) => itens.filter((i) => i.jogo.nome === n));
   const [vista, setVista] = useState<'lista' | 'estante'>('lista');
   const [filtro, setFiltro] = useState<Filtro>('cuidado');
   const precisam = itens.filter((i) => i.status !== 'emdia' || i.novo);
@@ -36,8 +39,9 @@ export default function Rodizio() {
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
           {vista === 'lista'
             ? (
-              <div style={{ display: 'flex', gap: 8, minWidth: 0 }}>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, minWidth: 0 }}>
                 <button className="chip" aria-pressed={filtro === 'cuidado'} onClick={() => setFiltro('cuidado')}>Precisam de cuidado · {precisam.length}</button>
+                <button className="chip" aria-pressed={filtro === 'recentes'} onClick={() => setFiltro('recentes')}>Recentes · {doRecente.length}</button>
                 <button className="chip" aria-pressed={filtro === 'todos'} onClick={() => setFiltro('todos')}>Todos · {itens.length}</button>
               </div>
             )
@@ -49,14 +53,18 @@ export default function Rodizio() {
         </div>
 
         {vista === 'lista'
-          ? <Fila itens={filtro === 'todos' ? itens : precisam} todos={itens} filtro={filtro} />
+          ? <Fila itens={filtro === 'todos' ? itens : filtro === 'recentes' ? doRecente : precisam} todos={itens} filtro={filtro}
+              recente={filtro === 'recentes' ? rec : undefined} h={h} />
           : <Estante itens={itens} intervalo={intervalo} />}
       </div>
     </Pagina>
   );
 }
 
-function Fila({ itens, todos, filtro }: { itens: ItemRodizio[]; todos: ItemRodizio[]; filtro: Filtro }) {
+const feito = (c: Cuidado, h: string) =>
+  `${quando(c.data, h)} · ${ACOES.filter((a) => c[a]).map((a) => NOME_ACAO[a].toLowerCase()).join(', ')}`;
+
+function Fila({ itens, todos, filtro, recente, h }: { itens: ItemRodizio[]; todos: ItemRodizio[]; filtro: Filtro; recente?: Map<string, Cuidado>; h: string }) {
   const existe = new Set(todos.map((i) => i.jogo.nome));
   const [sel, setSelBruto] = useState(() => new Set([...selecaoGuardada].filter((n) => existe.has(n))));
   const setSel = (s: Set<string>) => { selecaoGuardada = s; setSelBruto(s); };
@@ -89,7 +97,7 @@ function Fila({ itens, todos, filtro }: { itens: ItemRodizio[]; todos: ItemRodiz
             <div style={{ flex: 1, minWidth: 0 }}>
               <a className="nome" href={link('jogo', i.jogo.nome)}>{i.jogo.nome}</a>
               <div className="apoio">
-                {i.novo ? `Novo · comprado em ${i.jogo.compraData ? diaMes(i.jogo.compraData) : "?"}` : i.ref ? `${i.dias} dias · ${i.status === 'vencido' ? 'venceu' : 'vence'} ${diaMes(i.vence!)}` : 'Nunca aberto'}
+                {recente?.has(i.jogo.nome) ? feito(recente.get(i.jogo.nome)!, h) : i.novo ? `Novo · comprado em ${i.jogo.compraData ? diaMes(i.jogo.compraData) : "?"}` : i.ref ? `${i.dias} dias · ${i.status === 'vencido' ? 'venceu' : 'vence'} ${diaMes(i.vence!)}` : 'Nunca aberto'}
               </div>
             </div>
           </li>
@@ -97,7 +105,7 @@ function Fila({ itens, todos, filtro }: { itens: ItemRodizio[]; todos: ItemRodiz
         ))}
         {itens.length === 0 && (
           <li className="sub" style={{ padding: 20 }}>
-            {filtro === 'cuidado' ? 'Nenhum jogo precisa de cuidado agora.' : 'Nenhum jogo no rodízio.'}
+            {filtro === 'cuidado' ? 'Nenhum jogo precisa de cuidado agora.' : filtro === 'recentes' ? 'Nenhum cuidado nos últimos 3 dias.' : 'Nenhum jogo no rodízio.'}
           </li>
         )}
       </ul>

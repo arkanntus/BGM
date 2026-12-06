@@ -79,6 +79,21 @@ export function rodizio(jogos: Jogo[], cuidados: Cuidado[], intervalo: number, d
     .sort((a, b) => b.dias - a.dias || a.jogo.nome.localeCompare(b.jogo.nome, 'pt-BR'));
 }
 
+/** Último cuidado de cada jogo nos últimos JANELA_CICLO dias (inclui hoje), do mais recente ao mais antigo. */
+export function recentes(cuidados: Cuidado[], dataHoje: string): Map<string, Cuidado> {
+  const m = new Map<string, Cuidado>();
+  for (const c of cuidados) {
+    const d = diasEntre(c.data, dataHoje);
+    const atual = m.get(c.jogo);
+    if (d >= 0 && d <= JANELA_CICLO && (!atual || c.data > atual.data)) m.set(c.jogo, c);
+  }
+  return new Map([...m].sort((a, b) => b[1].data.localeCompare(a[1].data)));
+}
+export const quando = (d: string, dataHoje: string) => {
+  const n = diasEntre(d, dataHoje);
+  return n === 0 ? 'Hoje' : n === 1 ? 'Ontem' : `Há ${n} dias`;
+};
+
 export type Mensal = { compras: number[]; vendas: number[] };
 
 /** Compras e vendas por mês, por ano. */

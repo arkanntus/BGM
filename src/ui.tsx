@@ -46,7 +46,7 @@ const P = {
   compra: 'M5 8h14l-1 12H6zM9 8a3 3 0 0 1 6 0',
   editar: 'M4 20h4L19 9l-4-4L4 16zM13 7l4 4',
   ajustes: 'M4 7h9M17 7h3M15 5v4M4 17h3M11 17h9M9 15v4',
-  estante: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z',
+  estante: 'M3 20h18M5 20V7h3v13M10 20V4h3v16M15.2 8.4l2.9-.8 3 11.6',
   lista: 'M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01',
 };
 export type NomeIcone = keyof typeof P;
