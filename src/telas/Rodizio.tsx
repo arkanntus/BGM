@@ -31,25 +31,27 @@ export default function Rodizio() {
             Mostrando dados de exemplo. <a href={link('conectar')}>Conectar a planilha</a> · <a href={URL_GUIA} target="_blank" rel="noopener noreferrer">Como instalar</a>
           </p>
         )}
-        <div>
-          <h1>Rodízio</h1>
-          <p className="sub">{itens.length} jogos · {vencidos} {vencidos === 1 ? 'vencido' : 'vencidos'} · {breves} em breve{novos > 0 && ` · ${novos} ${novos === 1 ? 'novo' : 'novos'}`}</p>
+        <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 8 }}>
+          <div style={{ minWidth: 0 }}>
+            <h1>Rodízio</h1>
+            <p className="sub">{itens.length} jogos · {vencidos} {vencidos === 1 ? 'vencido' : 'vencidos'} · {breves} em breve{novos > 0 && ` · ${novos} ${novos === 1 ? 'novo' : 'novos'}`}</p>
+          </div>
+          <button className="btn-icone" aria-label={vista === 'lista' ? 'Ver como estante' : 'Ver como lista'}
+            onClick={() => setVista(vista === 'lista' ? 'estante' : 'lista')}>
+            <Icone n={vista === 'lista' ? 'estante' : 'lista'} t={20} />
+          </button>
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+        <div>
           {vista === 'lista'
             ? (
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, minWidth: 0 }}>
-                <button className="chip" aria-pressed={filtro === 'cuidado'} onClick={() => setFiltro('cuidado')}>Precisam de cuidado · {precisam.length}</button>
+              <div style={{ display: 'flex', gap: 8, overflowX: 'auto', scrollbarWidth: 'none' }}>
+                <button className="chip" aria-pressed={filtro === 'cuidado'} onClick={() => setFiltro('cuidado')} aria-label={`Precisam de cuidado: ${precisam.length}`}>Precisam · {precisam.length}</button>
                 <button className="chip" aria-pressed={filtro === 'recentes'} onClick={() => setFiltro('recentes')}>Recentes · {doRecente.length}</button>
                 <button className="chip" aria-pressed={filtro === 'todos'} onClick={() => setFiltro('todos')}>Todos · {itens.length}</button>
               </div>
             )
             : <span className="sub">Quanto mais escuro, mais tempo sem abrir.</span>}
-          <button className="btn-icone" aria-label={vista === 'lista' ? 'Ver como estante' : 'Ver como lista'}
-            onClick={() => setVista(vista === 'lista' ? 'estante' : 'lista')}>
-            <Icone n={vista === 'lista' ? 'estante' : 'lista'} t={20} />
-          </button>
         </div>
 
         {vista === 'lista'
