@@ -1,5 +1,5 @@
 // 1A Fila de rodízio + 1B Estante, na mesma página.
-import { Fragment, useState } from 'react';
+import { Fragment, useMemo, useState } from 'react';
 import { URL_GUIA, useDados } from '../dados';
 import { ACOES, NOME_ACAO, NOME_STATUS, diaMes, faixa, hoje, quando, recentes, rodizio, ultimoCuidado, type Cuidado, type ItemRodizio } from '../regras';
 import { ICONE_ACAO, Icone, Pagina, Segmentado, link } from '../ui';
@@ -86,7 +86,10 @@ function Fila({ itens, todos, cuidados, filtro, recente, h }: { itens: ItemRodiz
     setSel(s);
   };
   const ordem = todos.map((i) => i.jogo.nome).filter((n) => sel.has(n));
-  const ultimo = new Map(itens.flatMap((i) => { const c = ultimoCuidado(cuidados, i.jogo.nome); return c ? [[i.jogo.nome, c] as const] : []; }));
+  const ultimo = useMemo(
+    () => new Map(itens.flatMap((i) => { const c = ultimoCuidado(cuidados, i.jogo.nome); return c ? [[i.jogo.nome, c] as const] : []; })),
+    [itens, cuidados],
+  );
 
   return (
     <section aria-label="Fila de rodízio" className="cartao" style={{ padding: 0, overflow: 'clip' }}>

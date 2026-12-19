@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { quando, recentes, cicloRecente, unir, diasEntre, faixa, gastos, lerValor, rodizio, somarDias, status, type Cuidado, type Jogo } from './regras';
+import { quando, recentes, ultimoCuidado, cicloRecente, unir, diasEntre, faixa, gastos, lerValor, rodizio, somarDias, status, type Cuidado, type Jogo } from './regras';
 
 const c = (jogo: string, data: string, abertura = true): Cuidado => ({ jogo, data, abertura, silica: false, limpeza: !abertura, obs: '' });
 
@@ -45,6 +45,14 @@ test('ciclo de cuidado vira uma sessão só', () => {
   expect(cicloRecente([limpeza], 'A', '2026-08-25')).toBeUndefined(); // passou da janela de 3 dias
   expect(cicloRecente([limpeza], 'B', '2026-08-21')).toBeUndefined();
   expect(unir(limpeza, abertura)).toEqual({ jogo: 'A', data: '2026-08-21', abertura: true, silica: true, limpeza: true, obs: 'Sanol', linha: 5 });
+});
+
+test('último cuidado: data mais recente do jogo; mesmo dia soma as ações', () => {
+  expect(ultimoCuidado([c('A', '2026-11-26')], 'B')).toBeUndefined();
+  const u = ultimoCuidado([c('A', '2026-11-29', false), c('B', '2026-12-01'), c('A', '2026-11-20')], 'A')!;
+  expect([u.data, u.abertura, u.limpeza]).toEqual(['2026-11-29', false, true]);
+  const dia = ultimoCuidado([c('A', '2026-11-29'), c('A', '2026-11-29', false), c('A', '2026-11-25')], 'A')!;
+  expect([dia.data, dia.abertura, dia.silica, dia.limpeza]).toEqual(['2026-11-29', true, false, true]);
 });
 
 test('cuidados recentes: último de cada jogo, até 3 dias', () => {
