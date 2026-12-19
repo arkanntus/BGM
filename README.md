@@ -34,7 +34,7 @@ Só a planilha já resolve o controle. Para usar o app no celular, siga a instal
 - `src/regras.ts`: dias sem abrir, status, vencimento, gastos por mês.
 - `src/dados.ts`: leitura e gravação na planilha.
 - `src/ui.tsx`: componentes da tela "Fundamentos" e roteador por hash.
-- `src/telas/`: Rodízio (lista e estante, com seleção de vários jogos), Registrar, Registrar jogos marcados, Jogo, Editar jogo, Acervo, Gastos (colunas e mapa), Ajustes, Conectar.
+- `src/telas/`: Rodízio (lista e estante, com seleção de vários jogos), Registrar, Registrar jogos marcados, Jogo, Editar jogo, Acervo, Gastos (um cartão por ano, que abre nos meses e nos jogos comprados e vendidos), Ajustes, Conectar.
 - `apps-script/`: API da planilha e migração do Histórico para a aba Cuidados.
 
 ## Publicação

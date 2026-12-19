@@ -38,6 +38,8 @@ const P = {
   relogio: 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18M12 7v5l3 2',
   alerta: 'M12 4l9 16H3zM12 10v4M12 17v.1',
   voltar: 'M15 5l-7 7 7 7',
+  baixo: 'M6 9l6 6 6-6',
+  cima: 'M6 15l6-6 6 6',
   fechar: 'M6 6l12 12M18 6L6 18',
   busca: 'M11 4a7 7 0 1 0 0 14a7 7 0 1 0 0-14M20 20l-4-4',
   abertura: 'M4 8l8-4 8 4v9l-8 4-8-4zM4 8l8 4 8-4M12 12v9',
