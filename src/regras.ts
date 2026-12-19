@@ -79,6 +79,14 @@ export function rodizio(jogos: Jogo[], cuidados: Cuidado[], intervalo: number, d
     .sort((a, b) => b.dias - a.dias || a.jogo.nome.localeCompare(b.jogo.nome, 'pt-BR'));
 }
 
+/** Último cuidado do jogo (data mais recente do histórico); registros do mesmo dia somam as ações. */
+export function ultimoCuidado(cuidados: Cuidado[], jogo: string): Cuidado | undefined {
+  const dele = cuidados.filter((c) => c.jogo === jogo);
+  if (dele.length === 0) return undefined;
+  const data = dele.reduce((m, c) => (c.data > m ? c.data : m), dele[0].data);
+  return dele.filter((c) => c.data === data).reduce(unir);
+}
+
 /** Último cuidado de cada jogo nos últimos JANELA_CICLO dias (inclui hoje), do mais recente ao mais antigo. */
 export function recentes(cuidados: Cuidado[], dataHoje: string): Map<string, Cuidado> {
   const m = new Map<string, Cuidado>();

@@ -310,6 +310,9 @@ a.hist-linha:hover { background: var(--acento-suave); }
 .ponto.vencido { background: var(--vencido-barra); }
 .ponto.novo { background: #3F5FBF; }
 .fila > li.divisor { padding: 8px 16px 4px; min-height: 0; background: var(--neutro); border-top: 1px solid var(--linha); }
+/* Ícones do último cuidado na linha: os do histórico, em tamanho reduzido e fixo */
+.hist-acoes.mini { flex: none; gap: 4px; }
+.hist-acoes.mini .hist-acao { width: 22px; height: 22px; border-radius: 6px; }
 .divisor span { font-size: 12px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--tinta-3); }
 
 /* Topo no celular: marca em duas linhas para caber com os botões */

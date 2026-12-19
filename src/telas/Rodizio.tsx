@@ -1,8 +1,8 @@
 // 1A Fila de rodízio + 1B Estante, na mesma página.
 import { Fragment, useState } from 'react';
 import { URL_GUIA, useDados } from '../dados';
-import { ACOES, NOME_ACAO, NOME_STATUS, diaMes, faixa, hoje, quando, recentes, rodizio, type Cuidado, type ItemRodizio } from '../regras';
-import { Icone, Pagina, Segmentado, link } from '../ui';
+import { ACOES, NOME_ACAO, NOME_STATUS, diaMes, faixa, hoje, quando, recentes, rodizio, ultimoCuidado, type Cuidado, type ItemRodizio } from '../regras';
+import { ICONE_ACAO, Icone, Pagina, Segmentado, link } from '../ui';
 
 // Seleção da fila: fica guardada enquanto o app está aberto, para voltar da tela de registro sem perdê-la.
 let selecaoGuardada = new Set<string>();
@@ -55,7 +55,7 @@ export default function Rodizio() {
         </div>
 
         {vista === 'lista'
-          ? <Fila itens={filtro === 'todos' ? itens : filtro === 'recentes' ? doRecente : precisam} todos={itens} filtro={filtro}
+          ? <Fila itens={filtro === 'todos' ? itens : filtro === 'recentes' ? doRecente : precisam} todos={itens} cuidados={cuidados} filtro={filtro}
               recente={filtro === 'recentes' ? rec : undefined} h={h} />
           : <Estante itens={itens} intervalo={intervalo} />}
       </div>
@@ -63,10 +63,18 @@ export default function Rodizio() {
   );
 }
 
-const feito = (c: Cuidado, h: string) =>
-  `${quando(c.data, h)} · ${ACOES.filter((a) => c[a]).map((a) => NOME_ACAO[a].toLowerCase()).join(', ')}`;
+/** Ícones do último cuidado (mesmos do histórico do jogo), menores para caber no celular. */
+function UltimoCuidado({ c }: { c: Cuidado }) {
+  const feitas = ACOES.filter((a) => c[a]);
+  return (
+    <span className="hist-acoes mini" role="img"
+      aria-label={`Último cuidado: ${feitas.length ? feitas.map((a) => NOME_ACAO[a].toLowerCase()).join(', ') : 'anotação'}`}>
+      {ACOES.map((a) => <span key={a} className={`hist-acao${c[a] ? ' feita' : ''}`}><Icone n={ICONE_ACAO[a]} t={13} /></span>)}
+    </span>
+  );
+}
 
-function Fila({ itens, todos, filtro, recente, h }: { itens: ItemRodizio[]; todos: ItemRodizio[]; filtro: Filtro; recente?: Map<string, Cuidado>; h: string }) {
+function Fila({ itens, todos, cuidados, filtro, recente, h }: { itens: ItemRodizio[]; todos: ItemRodizio[]; cuidados: Cuidado[]; filtro: Filtro; recente?: Map<string, Cuidado>; h: string }) {
   const existe = new Set(todos.map((i) => i.jogo.nome));
   const [sel, setSelBruto] = useState(() => new Set([...selecaoGuardada].filter((n) => existe.has(n))));
   const setSel = (s: Set<string>) => { selecaoGuardada = s; setSelBruto(s); };
@@ -78,6 +86,7 @@ function Fila({ itens, todos, filtro, recente, h }: { itens: ItemRodizio[]; todo
     setSel(s);
   };
   const ordem = todos.map((i) => i.jogo.nome).filter((n) => sel.has(n));
+  const ultimo = new Map(itens.flatMap((i) => { const c = ultimoCuidado(cuidados, i.jogo.nome); return c ? [[i.jogo.nome, c] as const] : []; }));
 
   return (
     <section aria-label="Fila de rodízio" className="cartao" style={{ padding: 0, overflow: 'clip' }}>
@@ -99,9 +108,10 @@ function Fila({ itens, todos, filtro, recente, h }: { itens: ItemRodizio[]; todo
             <div style={{ flex: 1, minWidth: 0 }}>
               <a className="nome" href={link('jogo', i.jogo.nome)}>{i.jogo.nome}</a>
               <div className="apoio">
-                {recente?.has(i.jogo.nome) ? feito(recente.get(i.jogo.nome)!, h) : i.novo ? `Novo · comprado em ${i.jogo.compraData ? diaMes(i.jogo.compraData) : "?"}` : i.ref ? `${i.dias} dias · ${i.status === 'vencido' ? 'venceu' : 'vence'} ${diaMes(i.vence!)}` : 'Nunca aberto'}
+                {recente?.has(i.jogo.nome) ? quando(recente.get(i.jogo.nome)!.data, h) : i.novo ? `Novo · comprado em ${i.jogo.compraData ? diaMes(i.jogo.compraData) : "?"}` : i.ref ? `${i.dias} dias · ${i.status === 'vencido' ? 'venceu' : 'vence'} ${diaMes(i.vence!)}` : 'Nunca aberto'}
               </div>
             </div>
+            {ultimo.get(i.jogo.nome) && <UltimoCuidado c={ultimo.get(i.jogo.nome)!} />}
           </li>
           </Fragment>
         ))}
