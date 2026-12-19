@@ -11,7 +11,7 @@ export type Jogo = {
 
 export type Acao = 'abertura' | 'silica' | 'limpeza';
 export const ACOES: Acao[] = ['abertura', 'silica', 'limpeza'];
-export const NOME_ACAO: Record<Acao, string> = { abertura: 'Abertura', silica: 'Troca de sílica', limpeza: 'Limpeza' };
+export const NOME_ACAO: Record<Acao, string> = { abertura: 'Abertura', silica: 'Troca de sílica', limpeza: 'Tratamento' };
 
 /** Uma sessão de cuidado: uma linha da aba Cuidados (linha = número da linha na planilha). */
 export type Cuidado = { jogo: string; data: string } & Record<Acao, boolean> & { obs: string; linha?: number };

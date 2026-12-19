@@ -5,7 +5,7 @@ import { ACOES, dataBR, diasEntre, hoje, somarDias, ultima, type Acao } from '..
 import { Tela, trocar, voltar } from '../ui';
 import { limparSelecao } from './Rodizio';
 
-const CURTO: Record<Acao, string> = { abertura: 'Abertura', silica: 'Sílica', limpeza: 'Limpeza' };
+const CURTO: Record<Acao, string> = { abertura: 'Abertura', silica: 'Sílica', limpeza: 'Tratamento' };
 const PADRAO: Record<Acao, boolean> = { abertura: true, silica: true, limpeza: false };
 type Item = { acoes: Record<Acao, boolean>; obs: string };
 
